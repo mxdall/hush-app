@@ -155,14 +155,18 @@ function attachment(m) {
   if (type === 'image' || type === 'photo' || /^image\//.test(type)) {
     return (
       '<div class="frame media" data-open="' + esc(url) + '" data-kind="image">' +
-      '<img loading="lazy" src="' + esc(url) + '" alt="" onerror="this.parentNode.classList.add(\'failed\');this.remove()">' +
+      '<img loading="lazy" src="' + esc(url) + '" alt="" ' +
+      'onerror="var f=this.parentNode;f.classList.add(\'failed\');f.removeAttribute(\'data-open\');this.remove()">' +
       '</div>'
     );
   }
   if (type === 'video') {
+    const dur = meta.duration ? Math.round(meta.duration) + 's' : '';
     return (
-      '<div class="frame media" data-open="' + esc(url) + '" data-kind="video">' +
+      '<div class="vidrow" data-open="' + esc(url) + '" data-kind="video">' +
       '<span class="play">' + icon('play').replace(/^<span[^>]*>|<\/span>$/g, '') + '</span>' +
+      '<span class="vl">video</span>' +
+      (dur ? '<span class="dur">' + esc(dur) + '</span>' : '') +
       '</div>'
     );
   }
