@@ -3,6 +3,7 @@
    Sending is optimistic: the message appears at once as pending, the queue
    takes it out, and the row swaps to sent when the server answers. */
 import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js';
+import { compressImage, pickFile, stamp as tick } from '../image.js';
 
 function tabs(active) {
   const items = [
@@ -226,7 +227,8 @@ export function thread(ctx, params) {
       '<span class="acts"><span class="icon">' + icon('call') + '</span><span class="icon">' + icon('video') + '</span></span>' +
       '</header>' +
       '<div class="threadwrap"><div class="thread" id="thread"></div></div>' +
-      '<div class="composer"><input class="field" id="text" placeholder="message" autocomplete="off">' +
+      '<div class="composer"><div class="add" id="add">' + icon('plus').replace(/^<span[^>]*>|<\/span>$/g, '') + '</div>' +
+      '<input class="field" id="text" placeholder="message" autocomplete="off">' +
       '<div class="ctl" id="send">' + icon('mic').replace(/^<span[^>]*>|<\/span>$/g, '') + '</div></div>' +
       '</section>'
   );
@@ -277,6 +279,72 @@ export function thread(ctx, params) {
   });
 
   el.querySelector('[data-back]').addEventListener('click', () => ctx.back());
+
+  /* ---- attachments ---------------------------------------------------- */
+  /* The sheet only carries what the app can actually do. Voice notes need a
+     recorder and contacts need a permission flow, so they are not here yet:
+     a row that does nothing is worse than a row that is not there. */
+  function openSheet() {
+    const sheet = h(
+      '<div class="sheetwrap">' +
+        '<div class="scrim" data-close="1"></div>' +
+        '<div class="sheet">' +
+        '<div class="srow" data-pick="photo"><span class="i">' + icon('camera').replace(/^<span[^>]*>|<\/span>$/g, '') + '</span><span>photo</span></div>' +
+        '<div class="srow" data-pick="video"><span class="i">' + icon('videos').replace(/^<span[^>]*>|<\/span>$/g, '') + '</span><span>video</span></div>' +
+        '<div class="srow" data-pick="file"><span class="i">' + icon('storage').replace(/^<span[^>]*>|<\/span>$/g, '') + '</span><span>file</span></div>' +
+        '</div></div>'
+    );
+    el.appendChild(sheet);
+    sheet.querySelector('[data-close]').addEventListener('click', () => sheet.remove());
+    sheet.querySelectorAll('[data-pick]').forEach((rowEl) => {
+      rowEl.addEventListener('click', async () => {
+        const kind = rowEl.dataset.pick;
+        sheet.remove();
+        const accept = kind === 'photo' ? 'image/*' : kind === 'video' ? 'video/*' : '*/*';
+        const file = await pickFile({ accept });
+        if (file) await sendAttachment(file, kind);
+      });
+    });
+  }
+
+  /* One path for a picked file: compress pictures, upload, then send the
+     message with its attachment. Errors are shown, never swallowed. */
+  async function sendAttachment(file, kind) {
+    const MAX = 25 * 1024 * 1024;
+    if (file.size > MAX) {
+      toast('that file is too big. 25 MB is the limit.');
+      return;
+    }
+    toast(kind === 'photo' ? 'sending photo' : 'sending ' + kind);
+    try {
+      const blob = kind === 'photo' ? await compressImage(file) : file;
+      const ext = (blob.type && blob.type.split('/')[1]) || (file.name || '').split('.').pop() || 'bin';
+      const clean = String(ext).replace(/[^a-z0-9]/gi, '').slice(0, 5) || 'bin';
+      const path = 'chat/' + ctx.me.id + '/' + tick() + '.' + clean;
+      const url = await ctx.api.upload(blob, path);
+      const type = kind === 'photo' ? 'image' : kind === 'video' ? 'video' : 'file';
+      const meta = kind === 'file' ? { name: file.name, size: file.size, mime: file.type } : { size: blob.size, mime: blob.type };
+      await ctx.store.queueMessage({
+        peer,
+        sender: ctx.me.id,
+        recipient: peer,
+        body: null,
+        attachment_url: url,
+        attachment_type: type,
+        attachment_meta: meta,
+        created_at: new Date().toISOString(),
+      });
+      await render();
+      ctx.bus.emit('sync');
+      await ctx.sync.once();
+      await render({ keepScroll: true });
+      ctx.bus.emit('sync');
+    } catch (e) {
+      toast(e.status === 0 ? 'no connection. it will send when you are back.' : e.message || 'that did not send');
+    }
+  }
+  // a test seam, the same code the sheet calls
+  el._sendAttachment = sendAttachment;
 
   list.addEventListener('click', (e) => {
     const open = e.target.closest('[data-open]');
@@ -344,6 +412,7 @@ export function thread(ctx, params) {
     ctx.bus.emit('sync');
   }
 
+  el.querySelector('#add').addEventListener('click', openSheet);
   input.addEventListener('input', refreshSend);
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') doSend();
