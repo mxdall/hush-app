@@ -13,6 +13,7 @@ import * as firstRun from './screens/firstrun.js';
 import * as feedScreens from './screens/feed.js';
 import * as storyScreens from './screens/stories.js';
 import { toast, tabbar, icon } from './ui.js';
+import * as theme from './theme.js';
 
 /* The Android wrapper reads this exact key and expects { access_token,
    refresh_token, expires_at, user } as JSON, re-reading it every fifteen
@@ -181,15 +182,16 @@ async function boot() {
     });
   }
 
-  /* theme: dark unless the person chose light */
-  const theme = localStorage.getItem(THEME_KEY) || 'dark';
-  document.documentElement.dataset.mode = theme;
+  /* the colours are the account's choice, painted before the network answers
+     from the device copy, then corrected when the account row arrives */
+  theme.boot();
 
   ctx.router = router;
   ctx.startSync = startSync;
 
   if (state.me) {
     router.replace(firstRun.firstRunDone(state.me.id) ? 'chats' : 'firstrun');
+    api.profile(state.me.id).then((row) => theme.adoptAccount(row)).catch(() => {});
     startSync();
   } else {
     router.replace('signin');
