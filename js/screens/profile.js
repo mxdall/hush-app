@@ -151,7 +151,7 @@ export function edit(ctx) {
       COLOURS.map((c) => '<button class="sw" data-colour="' + c + '" style="background:' + c + '"></button>').join('') +
       '</span></div>' +
       '<div class="pickrow"><span class="plbl">picture ring</span><span class="ringpick" id="ringpick">' +
-      [['none','none'],['solid','solid'],['gradient','gradient']].map(([id, label]) =>
+      [['none','none'],['solid','solid'],['glow','glow'],['gradient','gradient']].map(([id, label]) =>
         '<button class="rbtn" data-ring="' + id + '">' + label + '</button>').join('') +
       '</span></div>' +
       '<div class="amsg"></div>' +
