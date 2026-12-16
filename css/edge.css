@@ -455,3 +455,14 @@ body[data-tabbar="on"] .toast { bottom: calc(var(--tabbar-h) + 14px); }
   backdrop-filter: blur(18px) saturate(120%);
   box-shadow: inset 0 1px 0 var(--hair);
 }
+
+/* ---- friends, requests and blocking ------------------------------------- */
+.frow .acts2 { display: flex; gap: 8px; align-items: center; margin-left: auto; }
+.mini { font: inherit; font-size: 11px; letter-spacing: .06em; padding: 7px 12px; border-radius: 999px;
+  border: 1px solid var(--line2); background: transparent; color: var(--tx2); cursor: pointer; }
+.mini.acc { color: var(--acc); border-color: var(--acc-line); background: var(--acc-soft); }
+.mini[disabled] { opacity: .45; }
+.blockedbar { display: flex; align-items: center; gap: 12px; padding: 12px 20px;
+  background: var(--surface); border-top: 1px solid var(--hair); color: var(--tx2); font-size: 12.5px; }
+.blockedbar span { flex: 1; }
+.screen.isblocked .composer { opacity: .45; pointer-events: none; }
