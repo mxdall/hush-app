@@ -1,7 +1,7 @@
 /* Your profile, and editing it.
    Everything shown comes from the profiles row and the device: no counts are
    invented, and a number that cannot be read is left out rather than guessed. */
-import { h, icon, esc, initial, toast, avatar, tabs } from '../ui.js';
+import { h, icon, esc, initial, toast, avatar } from '../ui.js';
 import { compressImage, pickFile, stamp } from '../image.js';
 
 const SVG = /^<span[^>]*>|<\/span>$/g;
@@ -36,18 +36,9 @@ export function profile(ctx) {
       '<span class="chev">' + icon('chev').replace(SVG, '') + '</span></div>' +
       '<div class="srow" data-act="out"><span class="i">' + icon('close').replace(SVG, '') + '</span>' +
       '<span>sign out</span><span class="val"></span></div>' +
-      '</div>' + tabs('you', icon) + '</section>'
+      '</div></section>'
   );
 
-  el.querySelectorAll('[data-tab]').forEach((a) => {
-    a.addEventListener('click', () => {
-      const t = a.dataset.tab;
-      if (t === 'you') return;
-      if (t === 'chats') return ctx.go('chats');
-      if (t === 'friends') return ctx.go('friends');
-      if (t === 'feed') return ctx.go('feed');
-    });
-  });
   el.querySelectorAll('[data-act=edit]').forEach((b) =>
     b.addEventListener('click', () => ctx.go('edit'))
   );
