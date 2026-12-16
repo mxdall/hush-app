@@ -54,3 +54,21 @@ body {
 /* the send state sits beside the time, quiet until it matters */
 .stamp .tick { margin-left: 6px; letter-spacing: .04em; }
 .stamp .tick.bad { color: var(--tx); }
+
+/* media inside a bubble: the frame is the design's, the sizing is here */
+.bub .frame.media { width: 232px; height: 174px; border-radius: 14px; overflow: hidden; position: relative; }
+.bub .frame.media img, .bub .frame.media video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bub .frame.media.failed::after { content: "could not load"; font-size: 11px; color: var(--tx3); letter-spacing: .06em; }
+.bub .frame.media .play { position: absolute; }
+.bub .cap { margin-top: 8px; }
+.bub .voice { min-width: 180px; }
+.bub .file { font-size: 13px; color: var(--tx); }
+
+/* one picture, full screen, nothing else */
+.viewer { background: #000; }
+.viewer .vtop { position: absolute; top: calc(10px + env(safe-area-inset-top, 0px)); left: 10px; z-index: 2; }
+.viewer .vbody { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.viewer img, .viewer video { max-width: 100%; max-height: 100%; object-fit: contain; }
+.viewer .vmsg { display: none; position: absolute; color: var(--tx2); font-size: 12.5px; }
+.viewer.bad img, .viewer.bad video { display: none; }
+.viewer.bad .vmsg { display: block; }
