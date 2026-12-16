@@ -120,7 +120,8 @@ body {
   position: absolute; left: 0; right: 0; top: 0; height: 148px;
   overflow: hidden; background: var(--surface); opacity: 0;
   background-size: cover; background-position: center;
-  border-radius: 0 0 18px 18px;
+  /* square bottom edge: the rounded corners read as a stray outline
+     against the black page, and the gradient already fades the strip out */
 }
 .pbanner.has { opacity: 1; }
 .pbanner.has::after {
