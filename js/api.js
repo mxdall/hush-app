@@ -231,6 +231,13 @@ export function createApi({ url = baseUrl(), key = SUPABASE_KEY, fetchImpl = def
       return api.update('profiles', 'id=eq.' + encodeURIComponent(id), patch);
     },
 
+    videos(limit = 40) {
+      return api.select(
+        'videos',
+        'select=id,owner,video_url,poster_url,caption,created_at,audience,pinned,featured&order=created_at.desc&limit=' + limit
+      );
+    },
+
     /* Accepted friendships either way round. */
     friendships(id) {
       return api.select(
