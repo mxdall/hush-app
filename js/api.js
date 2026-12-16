@@ -198,6 +198,35 @@ export function createApi({ url = baseUrl(), key = SUPABASE_KEY, fetchImpl = def
       return api.insert('messages', row).then((rows) => (Array.isArray(rows) ? rows[0] : rows));
     },
 
+    profile(id) {
+      return api.select('profiles', 'select=*&id=eq.' + encodeURIComponent(id) + '&limit=1');
+    },
+
+    updateProfile(id, patch) {
+      return api.update('profiles', 'id=eq.' + encodeURIComponent(id), patch);
+    },
+
+    /* How many friends, straight from the friendships table. Counted, never
+       guessed: if the read fails the profile simply does not show it. */
+    async friendCount(id) {
+      const rows = await api.select(
+        'friendships',
+        'select=requester,addressee,status&or=(requester.eq.' + encodeURIComponent(id) +
+          ',addressee.eq.' + encodeURIComponent(id) + ')&status=eq.accepted'
+      );
+      return Array.isArray(rows) ? rows.length : undefined;
+    },
+
+    /* Mark what the other person sent as seen, so their ticks and our unread
+       count agree. */
+    markSeen(me, peer) {
+      return api.update(
+        'messages',
+        'recipient=eq.' + encodeURIComponent(me) + '&sender=eq.' + encodeURIComponent(peer) + '&seen_at=is.null',
+        { seen_at: new Date().toISOString() }
+      );
+    },
+
     async profiles(ids) {
       if (!ids.length) return [];
       const q = 'select=*&id=in.(' + ids.map(encodeURIComponent).join(',') + ')';
