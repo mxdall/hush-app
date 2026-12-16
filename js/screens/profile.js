@@ -1,7 +1,7 @@
 /* Your profile, and editing it.
    Everything shown comes from the profiles row and the device: no counts are
    invented, and a number that cannot be read is left out rather than guessed. */
-import { h, icon, esc, initial, toast } from '../ui.js';
+import { h, icon, esc, initial, toast, avatar } from '../ui.js';
 
 const SVG = /^<span[^>]*>|<\/span>$/g;
 
@@ -18,7 +18,8 @@ export function profile(ctx) {
       '<div class="ptop"><span class="icon l" data-back="1">' + icon('back').replace(SVG, '') + '</span>' +
       '<span style="flex:1"></span>' +
       '<span class="icon r" data-act="edit">' + icon('edit').replace(SVG, '') + '</span></div>' +
-      '<div class="phead"><div class="avbig" id="av">?</div>' +
+      '<div class="pbanner" id="banner"></div>' +
+      '<div class="phead"><div id="avwrap">' + avatar({ username: '?' }, { big: true }) + '</div>' +
       '<div class="pname" id="name"></div>' +
       '<div class="phandle" id="handle"></div>' +
       '<div class="stats" id="stats"></div>' +
@@ -64,8 +65,13 @@ export function profile(ctx) {
     }
     const name = (row && (row.display_name || row.username)) || ctx.me.name || '';
     el.querySelector('#name').textContent = name;
-    el.querySelector('#av').textContent = initial(name);
     el.querySelector('#handle').textContent = row ? joined(row.created_at) : '';
+    el.querySelector('#avwrap').innerHTML = avatar(row || { username: name }, { big: true });
+    const banner = el.querySelector('#banner');
+    if (row && row.banner_url) {
+      banner.style.backgroundImage = 'url("' + row.banner_url + '")';
+      banner.classList.add('has');
+    }
 
     const chats = await ctx.store.chats(ctx.me.id);
     const stats = ['<div class="stat"><div class="n">' + chats.length + '</div><div class="l">chats</div></div>'];
@@ -89,7 +95,8 @@ export function edit(ctx) {
     '<section class="screen">' +
       '<div class="atop"><span class="icon" data-back="1">' + icon('back').replace(SVG, '') + '</span></div>' +
       '<div class="auth"><div class="ttl">' + icon('plane') + 'edit profile</div>' +
-      '<div style="display:flex;justify-content:center;margin-top:26px"><div class="avbig" id="av">?</div></div>' +
+      '<div style="display:flex;justify-content:center;margin-top:26px" id="avwrap">' +
+      avatar({ username: '?' }, { big: true }) + '</div>' +
       '<div class="afld"><span class="at">@</span><input id="username" readonly></div>' +
       '<div class="afld"><input id="display" placeholder="your name" autocapitalize="words"></div>' +
       '<div class="afld"><input id="bio" placeholder="a line about you"></div>' +
@@ -115,7 +122,7 @@ export function edit(ctx) {
         user.value = row.username || ctx.me.name || '';
         display.value = row.display_name || '';
         bio.value = row.bio || '';
-        el.querySelector('#av').textContent = initial(row.display_name || row.username || '?');
+        el.querySelector('#avwrap').innerHTML = avatar(row, { big: true });
       }
     } catch (e) {
       msg.textContent = 'could not read your profile. it will save anyway.';
