@@ -402,7 +402,7 @@ body[data-tabbar="on"] .toast { bottom: calc(var(--tabbar-h) + 14px); }
 .threadwrap { position: relative; }
 .threadbg { position: absolute; inset: 0; opacity: 0; pointer-events: none;
   transition: opacity var(--dur) var(--ease); }
-.threadbg.on { opacity: .55; }
+.threadbg.on { opacity: .72; }
 .threadwrap .thread { position: relative; z-index: 1; }
 
 .wallsheet { max-height: 74vh; display: flex; flex-direction: column; }
@@ -445,7 +445,9 @@ body[data-tabbar="on"] .toast { bottom: calc(var(--tabbar-h) + 14px); }
 /* The wallpaper runs the full height of the thread screen, including behind
    the composer: the composer is a blurred pane over it, not a bar dropped on
    top. With no wallpaper the composer sits on the page colour as before. */
-.screen { position: relative; }
+/* .screen is already absolute and inset 0 (system.css), so it is the right
+   containing block for the wallpaper layer; adding position here would have
+   un-pinned the screen and pushed the composer off the bottom of the phone */
 .screen > .threadbg { position: absolute; inset: 0; z-index: 0; }
 .screen.wallon .composer {
   background: transparent;
