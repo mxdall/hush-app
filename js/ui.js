@@ -68,3 +68,18 @@ export function dayLabel(iso) {
 export function initial(name) {
   return (String(name || '?').trim()[0] || '?').toUpperCase();
 }
+
+/* An avatar: the real picture when there is one, the initial disc when there
+   is not. Never a stock face, never a placeholder image. */
+export function avatar(profile, { big = false, cls = '' } = {}) {
+  const url = profile && (profile.avatar_url || '');
+  const name = (profile && (profile.display_name || profile.username)) || '';
+  const klass = (big ? 'avbig' : 'av') + (cls ? ' ' + cls : '');
+  if (url) {
+    return (
+      '<div class="' + klass + ' has-img"><img loading="lazy" src="' + esc(url) + '" alt="' +
+      esc(name) + '" onerror="this.parentNode.classList.remove(\'has-img\');this.remove()"></div>'
+    );
+  }
+  return '<div class="' + klass + '">' + esc(initial(name || '?')) + '</div>';
+}
