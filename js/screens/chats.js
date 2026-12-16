@@ -220,15 +220,17 @@ function bubble(m, me, prev, byId) {
     inner = '<div class="bub ' + cls + ' gone">message deleted</div>';
   } else {
     const media = attachment(m);
-    const body = m.body ? '<div class="bub ' + cls + '">' + esc(m.body) + '</div>' : '';
+    /* the quote belongs inside the bubble, not floating above it */
+    const q = quoteFor(m, byId);
     if (media) {
       inner =
         '<div class="bub ' + cls + (m.body ? ' with-media' : ' media-only') + '">' +
+        q +
         media +
         (m.body ? '<div class="cap">' + esc(m.body) + '</div>' : '') +
         '</div>';
-    } else if (body) {
-      inner = body;
+    } else if (m.body) {
+      inner = '<div class="bub ' + cls + '">' + q + esc(m.body) + '</div>';
     } else {
       inner = '';
     }
@@ -246,7 +248,6 @@ function bubble(m, me, prev, byId) {
      and the tick still gets its place. */
   const show = needsStamp(m, prev);
   const line = (show ? esc(stamp(m.created_at)) : '') + mark;
-  inner = quoteFor(m, byId) + inner;
   return (
     '<div class="grp ' + (out ? 'out' : '') + (fresh ? ' fresh' : '') + (out ? '' : ' in-side') + '" data-cid="' + esc(m.client_id || '') + '" data-id="' + esc(m.id || '') + '">' +
     inner +
@@ -287,6 +288,29 @@ export function thread(ctx, params) {
   paintName();
   if (ctx.bus && ctx.bus.on) ctx.bus.on('nicks', paintName);
   const bg = el.querySelector('#threadbg');
+
+  /* Pinned to the newest message. Pictures and voice rows arrive after the
+     first paint and grow the thread, so a single scroll after render is not
+     enough: stay pinned while the person is at the bottom, and stop pinning the
+     moment they scroll up to read. */
+  /* A scroll event also fires when we move the thread ourselves, so it cannot
+     be the signal for "the person scrolled up". Their own finger or wheel is:
+     until they touch it, the newest message stays in view, pictures and all. */
+  let stuck = true;
+  function pinBottom() {
+    if (stuck) list.scrollTop = list.scrollHeight;
+  }
+  const release = () => { stuck = false; };
+  list.addEventListener('wheel', release, { passive: true });
+  list.addEventListener('touchstart', release, { passive: true });
+  list.addEventListener('mousedown', release);
+  list.addEventListener('scroll', () => {
+    if (list.scrollHeight - list.scrollTop - list.clientHeight < 60) stuck = true;
+  });
+  list.addEventListener('load', () => requestAnimationFrame(pinBottom), true);
+  if (window.MutationObserver) {
+    new MutationObserver(() => requestAnimationFrame(pinBottom)).observe(list, { childList: true, subtree: true });
+  }
 
   /* the wallpaper: painted from the device copy at once, then corrected from
      the account, so a chat opens in the right background with no flash */
@@ -408,7 +432,7 @@ export function thread(ctx, params) {
       threadHtml(page.messages, ctx.me.id) || '<div class="empty">no messages yet</div>';
     /* the dots were inside the list that just got replaced */
     dots = null;
-    if (stick) list.scrollTop = list.scrollHeight;
+    if (stick) { stuck = true; requestAnimationFrame(pinBottom); }
   }
 
   async function loadOlder() {
@@ -586,7 +610,9 @@ export function thread(ctx, params) {
     if (on && !dots) {
       dots = h('<div class="typingdots"><i></i><i></i><i></i></div>');
       list.appendChild(dots);
-      list.scrollTop = list.scrollHeight;
+      /* the row is new, so its height is only known after layout: scroll on
+         the next frame or the dots stay under the composer's edge */
+      requestAnimationFrame(pinBottom);
     } else if (!on && dots) {
       dots.remove();
       dots = null;
