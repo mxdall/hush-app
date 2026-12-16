@@ -108,7 +108,7 @@ export function chatlist(ctx) {
       if (t === 'chats') return;
       if (t === 'you') return ctx.go('you');
       if (t === 'friends') return ctx.go('friends');
-      toast(t + ' comes in a later build');
+      if (t === 'feed') return ctx.go('feed');
     });
   });
   el.querySelector('[data-act=search]').addEventListener('click', () => ctx.go('search'));
