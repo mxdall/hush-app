@@ -234,6 +234,21 @@ export function createApi({ url = baseUrl(), key = SUPABASE_KEY, fetchImpl = def
       return api.update('profiles', 'id=eq.' + encodeURIComponent(id), patch);
     },
 
+    /* typing: one row per pair, overwritten as you type */
+    typingWith(me, peer) {
+      return api.select(
+        'typing',
+        'select=user_id,updated_at&user_id=eq.' + encodeURIComponent(peer) + '&peer_id=eq.' + encodeURIComponent(me) + '&limit=1'
+      );
+    },
+    async setTyping(me, peer) {
+      const q = 'user_id=eq.' + encodeURIComponent(me) + '&peer_id=eq.' + encodeURIComponent(peer);
+      const rows = await api.select('typing', 'select=user_id&' + q + '&limit=1');
+      const row = { user_id: me, peer_id: peer, updated_at: new Date().toISOString() };
+      if (rows && rows.length) return api.update('typing', q, { updated_at: row.updated_at });
+      return api.insert('typing', row);
+    },
+
     /* blocking: the row that stops their messages reaching you */
     blocks(me) {
       return api.select('blocks', 'select=blocked&blocker=eq.' + encodeURIComponent(me));
