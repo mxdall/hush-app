@@ -6,6 +6,7 @@ import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js'
 import { mountStories } from './stories.js';
 import { compressImage, pickFile, stamp as tick } from '../image.js';
 import * as wallpapers from '../wallpapers.js';
+import { groupAvatar } from './groups.js';
 
 
 function row(chat, profile, name) {
@@ -28,9 +29,23 @@ function row(chat, profile, name) {
   );
 }
 
+function groupRow(chat, group, who, name, bodyText) {
+  const last = chat.last || {};
+  return (
+    '<div class="row" data-peer="' + esc(chat.peer) + '" data-group="' + esc(chat.group) + '">' +
+    groupAvatar(group, { cls: 'row-av' }) +
+    '<div class="mid"><div class="nm">' + esc(name) + '</div>' +
+    '<div class="ms">' + (who ? '<span class="who">' + esc(who) + ':</span> ' : '') + esc(bodyText) + '</div></div>' +
+    '<span class="right"><div class="tm">' + esc(stamp(last.created_at)) + '</div>' +
+    (chat.unread ? '<div class="badge">' + chat.unread + '</div>' : '') +
+    '</span></div>'
+  );
+}
+
 export function chatlist(ctx) {
   const el = h(
     '<section class="screen"><header><h1>chats</h1><span class="grow"></span>' +
+      '<div class="disc" data-act="new">' + icon('plus') + '</div>' +
       '<div class="disc" data-act="search">' + icon('search') + '</div>' +
       '<div class="me" data-act="you">' + esc(initial(ctx.me.name || '?')) + '</div></header>' +
       '<div class="list" id="list"><div class="empty">loading</div></div>' +
@@ -60,20 +75,37 @@ export function chatlist(ctx) {
       list.innerHTML = '<div class="empty">no chats yet. find someone in friends.</div>';
       return;
     }
+    const groups = (await ctx.store.getMeta('groups', [])) || [];
+    const groupById = new Map(groups.map((g) => [g.id, g]));
     const rows = [];
     let day = null;
     for (const c of chats) {
-      const person = await personFor(c.peer);
       const d = dayLabel(c.last.created_at);
       if (d !== day) {
         day = d;
         rows.push('<div class="day">' + esc(d) + '</div>');
       }
+      if (c.group) {
+        const group = groupById.get(c.group) || { id: c.group, name: 'group', emoji: '👥' };
+        const who = c.last && c.last.sender !== ctx.me.id ? (await personFor(c.last.sender)).name : '';
+        const body = c.last && c.last.body
+          ? c.last.body
+          : c.last && c.last.attachment_type
+          ? { image: 'photo', photo: 'photo', video: 'video', voice: 'voice note', audio: 'voice note' }[String(c.last.attachment_type).toLowerCase()] || 'attachment'
+          : '';
+        rows.push(groupRow(c, group, who, group.name, String(body).slice(0, 90)));
+        continue;
+      }
+      const person = await personFor(c.peer);
       rows.push(row(c, person.row, person.name));
     }
     list.innerHTML = rows.join('');
     list.querySelectorAll('.row').forEach((r) => {
       r.addEventListener('click', (e) => {
+        if (r.dataset.group) {
+          const group = groupById.get(r.dataset.group);
+          return ctx.go('thread', { group: r.dataset.group, name: group ? group.name : 'group' });
+        }
         const person = people.get(r.dataset.peer);
         const name = person ? person.name : r.dataset.peer;
         // the picture or the name opens the person; anywhere else opens the chat
@@ -85,6 +117,7 @@ export function chatlist(ctx) {
   }
 
   el.querySelector('[data-act=search]').addEventListener('click', () => ctx.go('search'));
+  el.querySelector('[data-act=new]').addEventListener('click', () => ctx.go('newgroup'));
   el.querySelector('[data-act=you]').addEventListener('click', () => ctx.go('you'));
 
   render();
@@ -180,7 +213,7 @@ function needsStamp(m, prev) {
 
 /* One place builds the thread body, so the gap rule and the day dividers
    cannot drift apart between the first paint and a paged-in chunk. */
-function threadHtml(messages, me) {
+function threadHtml(messages, me, opts) {
   let prev = null;
   let day = null;
   const byId = new Map();
@@ -192,8 +225,12 @@ function threadHtml(messages, me) {
       if (d && d !== day) {
         day = d;
         out += '<div class="day">' + esc(d) + '</div>';
+        /* a new day starts a new run: in a group the speaker is named again
+           after the divider, or a reply from the same person would look like
+           it belongs to yesterday's name */
+        prev = null;
       }
-      out += bubble(m, me, prev, byId);
+      out += bubble(m, me, prev, byId, opts);
       prev = m;
       return out;
     })
@@ -212,8 +249,9 @@ function quoteFor(m, byId) {
   return '<div class="quote"><span class="qi">reply</span><span class="qt">' + esc(String(text).slice(0, 120)) + '</span></div>';
 }
 
-function bubble(m, me, prev, byId) {
+function bubble(m, me, prev, byId, opts) {
   const out = m.sender === me;
+  const names = (opts && opts.names) || null;
   const cls = out ? 'out' : 'in';
   let inner = '';
   if (m.deleted_at) {
@@ -248,8 +286,16 @@ function bubble(m, me, prev, byId) {
      and the tick still gets its place. */
   const show = needsStamp(m, prev);
   const line = (show ? esc(stamp(m.created_at)) : '') + mark;
+  /* in a group the reader has to know who is talking: the name goes over the
+     first bubble of a run, in that person's own colour, and stops repeating
+     until someone else speaks */
+  const speaker =
+    names && !out && (!prev || prev.sender !== m.sender)
+      ? '<div class="sname">' + esc(names.get(m.sender) || '') + '</div>'
+      : '';
   return (
     '<div class="grp ' + (out ? 'out' : '') + (fresh ? ' fresh' : '') + (out ? '' : ' in-side') + '" data-cid="' + esc(m.client_id || '') + '" data-id="' + esc(m.id || '') + '">' +
+    speaker +
     inner +
     (line ? '<div class="stamp">' + line + '</div>' : '') +
     '</div>'
@@ -257,15 +303,24 @@ function bubble(m, me, prev, byId) {
 }
 
 export function thread(ctx, params) {
-  const peer = params.peer;
+  const groupId = params.group || null;
+  const peer = groupId ? 'group:' + groupId : params.peer;
   const peerName = params.name || peer;
+  const group = groupId
+    ? ((ctx.storeGroups || []).find((g) => g.id === groupId) || { id: groupId, name: peerName, emoji: '👥' })
+    : null;
   const el = h(
     '<section class="screen">' +
       '<header class="chat"><span class="icon" data-back="1">' + icon('back') + '</span>' +
-      avatar(params.profile || { username: peerName }) +
-      '<span class="who"><span class="nm">' + esc(peerName) + '</span></span>' +
-      '<span class="acts"><span class="icon" data-act="call">' + icon('call') + '</span><span class="icon" data-act="video">' + icon('video') + '</span>' +
-      '<span class="icon" data-act="wall">' + icon('theme') + '</span></span>' +
+      (groupId ? groupAvatar(group) : avatar(params.profile || { username: peerName })) +
+      '<span class="who"><span class="nm">' + esc(groupId ? group.name : peerName) + '</span>' +
+      (groupId ? '<span class="sub" id="gsub"></span>' : '') + '</span>' +
+      '<span class="acts">' +
+      (groupId
+        ? '<span class="icon" data-act="wall">' + icon('theme') + '</span>'
+        : '<span class="icon" data-act="call">' + icon('call') + '</span><span class="icon" data-act="video">' + icon('video') + '</span>' +
+          '<span class="icon" data-act="wall">' + icon('theme') + '</span>') +
+      '</span>' +
       '</header>' +
       '<div class="threadbg" id="threadbg"></div>' +
       '<div class="threadwrap"><div class="thread" id="thread"></div></div>' +
@@ -285,9 +340,51 @@ export function thread(ctx, params) {
     const nick = ctx.nickFor ? ctx.nickFor(peer) : '';
     headName.textContent = nick || peerName;
   };
-  paintName();
-  if (ctx.bus && ctx.bus.on) ctx.bus.on('nicks', paintName);
+  if (groupId) {
+    /* the group's own name and how many are in it, from what the device holds;
+       tapping the header opens the members */
+    const paintGroup = async () => {
+      const groups = (await ctx.store.getMeta('groups', [])) || [];
+      const members = (await ctx.store.getMeta('groupMembers', [])) || [];
+      const g = groups.find((x) => x.id === groupId);
+      if (g) headName.textContent = g.name;
+      const n = members.filter((m) => m.group_id === groupId).length;
+      const sub = el.querySelector('#gsub');
+      if (sub) sub.textContent = n ? n + (n === 1 ? ' member' : ' members') : '';
+    };
+    paintGroup();
+    ctx.bus.on('sync', paintGroup);
+    el.querySelector('header.chat .who').addEventListener('click', () =>
+      ctx.go('groupinfo', { group: groupId, name: group ? group.name : peerName })
+    );
+    el.querySelector('header.chat .grpav').addEventListener('click', () =>
+      ctx.go('groupinfo', { group: groupId, name: group ? group.name : peerName })
+    );
+  } else {
+    paintName();
+    if (ctx.bus && ctx.bus.on) ctx.bus.on('nicks', paintName);
+  }
   if (ctx.banner) ctx.banner.setOpenPeer(peer);
+  /* who is who in a group: one map, filled from the profiles behind the
+     members, and falling back to the nickname then the username */
+  let speakerNames = new Map();
+  async function loadSpeakerNames(messages) {
+    if (!groupId) return;
+    const ids = [...new Set(messages.map((m) => m.sender).filter((id) => id && id !== ctx.me.id))];
+    const known = new Set([...speakerNames.keys()]);
+    const missing = ids.filter((id) => !known.has(id));
+    if (missing.length) {
+      try {
+        const rows = (await ctx.api.profiles(missing)) || [];
+        for (const r of rows) {
+          const nick = ctx.nickFor ? ctx.nickFor(r.id) : '';
+          speakerNames.set(r.id, nick || r.display_name || r.username || r.id);
+        }
+      } catch (e) {
+        for (const id of missing) speakerNames.set(id, id);
+      }
+    }
+  }
   const bg = el.querySelector('#threadbg');
 
   /* Pinned to the newest message. Pictures and voice rows arrive after the
@@ -429,8 +526,10 @@ export function thread(ctx, params) {
     const stick = keepScroll ? atBottom() : true;
     const page = await ctx.store.thread(peer, ctx.me.id, { limit: 40 });
     hasMore = page.hasMore;
+    await loadSpeakerNames(page.messages);
     list.innerHTML =
-      threadHtml(page.messages, ctx.me.id) || '<div class="empty">no messages yet</div>';
+      threadHtml(page.messages, ctx.me.id, groupId ? { names: speakerNames } : null) ||
+      '<div class="empty">no messages yet</div>';
     /* the dots were inside the list that just got replaced */
     dots = null;
     if (stick) { stuck = true; requestAnimationFrame(pinBottom); }
@@ -452,7 +551,7 @@ export function thread(ctx, params) {
       });
       hasMore = page.hasMore;
       list.innerHTML =
-        threadHtml(page.messages, ctx.me.id) + list.innerHTML;
+        threadHtml(page.messages, ctx.me.id, groupId ? { names: speakerNames } : null) + list.innerHTML;
       list.scrollTop = list.scrollHeight - before + keep;
     }
     loading = false;
@@ -623,7 +722,7 @@ export function thread(ctx, params) {
     }
   }
   async function pollTyping() {
-    if (document.hidden) return;
+    if (document.hidden || groupId) return;
     try {
       const rows = await ctx.api.typingWith(ctx.me.id, peer);
       const row = rows && rows[0];
@@ -640,6 +739,7 @@ export function thread(ctx, params) {
   el._onLeave = stopTyping;
 
   function noteTyping() {
+    if (groupId) return;
     const now = Date.now();
     if (now - typingSent < 2000) return;
     typingSent = now;
@@ -661,10 +761,18 @@ export function thread(ctx, params) {
     replyTo = null;
     paintReply();
     refreshSend();
+    let channelId = null;
+    if (groupId) {
+      const chans = (await ctx.store.getMeta('groupChannels', [])) || [];
+      const ch = chans.find((c) => c.group_id === groupId);
+      channelId = ch ? ch.id : null;
+    }
     const rec = await ctx.store.queueMessage({
       peer,
+      group_id: groupId || undefined,
+      channel_id: channelId,
       sender: ctx.me.id,
-      recipient: peer,
+      recipient: groupId ? null : peer,
       body,
       reply_to: replyId,
       created_at: new Date().toISOString(),
@@ -707,8 +815,12 @@ export function thread(ctx, params) {
   /* opening the thread clears the unread on both sides */
   (async () => {
     try {
-      await ctx.store.markPeerSeen(peer, ctx.me.id);
-      await ctx.api.markSeen(ctx.me.id, peer);
+      if (groupId) {
+        await ctx.store.markGroupSeen(groupId, ctx.me.id);
+      } else {
+        await ctx.store.markPeerSeen(peer, ctx.me.id);
+        await ctx.api.markSeen(ctx.me.id, peer);
+      }
       ctx.bus.emit('sync');
     } catch (e) {
       /* offline: the count clears next time the connection is there */
