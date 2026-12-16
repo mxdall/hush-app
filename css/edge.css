@@ -1,0 +1,121 @@
+/* Edge pass: the look he asked for, applied to the chat list and the thread.
+   Type, hierarchy, angular geometry, density and motion. Sizes stay where the
+   design put them except the one screen title, which gets presence. */
+
+:root {
+  --font-read: 'Satoshi', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+  --font-display: 'Space Grotesk', 'Satoshi', -apple-system, Arial, sans-serif;
+}
+
+body { font-family: var(--font-read); }
+
+/* ---- titles and numerals ------------------------------------------------ */
+/* the screen title carries the display face and some weight; the auth titles
+   are left exactly as approved */
+header h1 {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 26px;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+header.chat .who .nm { font-family: var(--font-display); font-weight: 500; letter-spacing: -0.01em; }
+
+/* times, counters and anything numeric is the display face with tabular digits,
+   so 22:16 lines up and stays readable at 10px */
+.tm, .badge, .stamp, .dur, .stat .n, .val, .tmx {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+/* ---- labels ------------------------------------------------------------- */
+/* small letter-spaced lowercase reads as deliberate, not leftover */
+.day, .micro, .vh, .asub {
+  font-size: 9px;
+  letter-spacing: 0.24em;
+  text-transform: lowercase;
+  font-weight: 500;
+  color: var(--tx3);
+}
+
+/* ---- hierarchy and air -------------------------------------------------- */
+header { padding-bottom: 4px; }
+header::after {
+  content: '';
+  position: absolute;
+  left: var(--pad-list);
+  right: var(--pad-list);
+  bottom: 0;
+  height: 1px;
+  background: var(--hair);
+}
+.list { padding-top: 14px; }
+.day { margin: 6px 0 8px; }
+
+/* ---- density ------------------------------------------------------------ */
+.row { padding-top: 9px; padding-bottom: 9px; }
+.row .nm { font-size: 15px; font-weight: 500; letter-spacing: -0.005em; }
+.row .ms { font-size: 13px; color: var(--tx2); margin-top: 2px; }
+.row .right { align-self: flex-start; padding-top: 2px; }
+.row .tm { font-size: 10px; color: var(--tx3); }
+
+/* the unread count is a solid disc the same weight as the time column */
+.badge {
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: var(--tx);
+  color: var(--inv);
+  font-size: 10px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  margin-top: 4px;
+}
+
+/* ---- angular geometry, taken from the mark ------------------------------ */
+/* one corner points: sharp on the side the bubble comes from */
+.bub.in { border-radius: 4px 20px 20px 20px; }
+.bub.out { border-radius: 20px 20px 4px 20px; }
+.bub { font-family: var(--font-read); }
+
+/* a clipped corner instead of a fully round sheet */
+.sheet {
+  border-radius: 0;
+  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%);
+}
+
+/* media frames keep two soft corners and two cut ones */
+.frame.media { border-radius: 2px 14px 2px 14px; }
+.bub .frame.media img, .bub .frame.media video { border-radius: 1px 13px 1px 13px; }
+
+/* the header rule and the composer rule are hairlines, never boxes */
+.composer { border-top: 1px solid var(--hair); }
+
+/* ---- motion with character ---------------------------------------------- */
+/* a message lands: it rises a little, settles, and the curve does the rest */
+@keyframes grp-in {
+  from { opacity: 0; transform: translateY(7px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes grp-in-left {
+  from { opacity: 0; transform: translateY(7px) translateX(-6px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+.grp.fresh { animation: grp-in 300ms cubic-bezier(.22,.61,.36,1) both; }
+.grp.fresh.in-side { animation-name: grp-in-left; }
+
+/* the thread settles after a send rather than jumping */
+.thread { scroll-behavior: smooth; }
+
+/* the send disc answers the tap */
+.ctl { transition: transform 180ms cubic-bezier(.22,.61,.36,1), opacity 180ms; }
+.ctl:active { transform: scale(0.92); }
+
+@media (prefers-reduced-motion: reduce) {
+  .grp.fresh { animation: none; }
+  .thread { scroll-behavior: auto; }
+}
