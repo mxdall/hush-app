@@ -231,6 +231,21 @@ export function createApi({ url = baseUrl(), key = SUPABASE_KEY, fetchImpl = def
       return api.update('profiles', 'id=eq.' + encodeURIComponent(id), patch);
     },
 
+    /* one wallpaper per conversation, stored on the account */
+    chatTheme(owner, peer) {
+      return api.select(
+        'chat_themes',
+        'select=theme&owner=eq.' + encodeURIComponent(owner) + '&peer=eq.' + encodeURIComponent(peer) + '&limit=1'
+      );
+    },
+
+    async setChatTheme(owner, peer, theme) {
+      const q = 'owner=eq.' + encodeURIComponent(owner) + '&peer=eq.' + encodeURIComponent(peer);
+      const rows = await api.chatTheme(owner, peer);
+      if (rows && rows.length) return api.update('chat_themes', q, { theme });
+      return api.insert('chat_themes', { owner, peer, theme });
+    },
+
     videos(limit = 40) {
       return api.select(
         'videos',
