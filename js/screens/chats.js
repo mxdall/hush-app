@@ -91,9 +91,13 @@ export function chatlist(ctx) {
     }
     list.innerHTML = rows.join('');
     list.querySelectorAll('.row').forEach((r) => {
-      r.addEventListener('click', () => {
+      r.addEventListener('click', (e) => {
         const person = people.get(r.dataset.peer);
-        ctx.go('thread', { peer: r.dataset.peer, name: person ? person.name : r.dataset.peer });
+        const name = person ? person.name : r.dataset.peer;
+        // the picture or the name opens the person; anywhere else opens the chat
+        const onIdentity = e.target.closest('.row-av, .nm');
+        if (onIdentity) return ctx.go('person', { peer: r.dataset.peer, name });
+        ctx.go('thread', { peer: r.dataset.peer, name });
       });
     });
   }
