@@ -9,6 +9,7 @@ import * as profileScreens from './screens/profile.js';
 import * as peopleScreens from './screens/people.js';
 import * as settingsScreens from './screens/settings.js';
 import * as personScreens from './screens/person.js';
+import * as firstRun from './screens/firstrun.js';
 import { toast } from './ui.js';
 
 /* The Android wrapper reads this exact key and expects { access_token,
@@ -71,6 +72,8 @@ async function boot() {
     back: () => router.back(),
     signedIn,
     signedOut,
+    router: null,
+    startSync: null,
   };
 
   const routes = {
@@ -88,6 +91,8 @@ async function boot() {
     search: () => peopleScreens.search(ctx),
     settings: () => settingsScreens.settings(ctx),
     person: (p) => personScreens.person(ctx, p),
+    firstrun: () => firstRun.themeStep(ctx),
+    tutorial: () => firstRun.tutorial(ctx),
   };
 
   const router = createRouter(app, routes, {
@@ -95,6 +100,9 @@ async function boot() {
       document.body.dataset.route = name;
     },
   });
+
+  ctx.router = null;
+  ctx.startSync = null;
 
   function signedIn() {
     session = api.session;
@@ -143,8 +151,11 @@ async function boot() {
   const theme = localStorage.getItem(THEME_KEY) || 'dark';
   document.documentElement.dataset.mode = theme;
 
+  ctx.router = router;
+  ctx.startSync = startSync;
+
   if (state.me) {
-    router.replace('chats');
+    router.replace(firstRun.firstRunDone(state.me.id) ? 'chats' : 'firstrun');
     startSync();
   } else {
     router.replace('signin');
