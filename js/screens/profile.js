@@ -2,6 +2,7 @@
    Everything shown comes from the profiles row and the device: no counts are
    invented, and a number that cannot be read is left out rather than guessed. */
 import { h, icon, esc, initial, toast, avatar } from '../ui.js';
+import { compressImage, pickFile, stamp } from '../image.js';
 
 const SVG = /^<span[^>]*>|<\/span>$/g;
 
@@ -54,6 +55,35 @@ export function profile(ctx) {
   el.querySelector('[data-act=password]').addEventListener('click', () => toast('changing the password comes in a later build'));
 
   el.querySelector('#themeval').textContent = document.documentElement.dataset.mode || 'dark';
+
+  /* tap the picture or the banner to change it */
+  async function setPicture(kind) {
+    const file = await pickFile({ accept: 'image/*' });
+    if (!file) return;
+    const wrap = kind === 'avatar' ? el.querySelector('#avwrap') : el.querySelector('#banner');
+    wrap.classList.add('busy');
+    try {
+      const blob = await compressImage(file, kind === 'avatar' ? { max: 512, quality: 0.86 } : { max: 1600, quality: 0.8 });
+      const ext = blob.type === 'image/png' ? 'png' : 'jpg';
+      const path = kind + 's/' + ctx.me.id + '-' + stamp() + '.' + ext;
+      const url = await ctx.api.upload(blob, path);
+      const patch = kind === 'avatar' ? { avatar_url: url } : { banner_url: url };
+      await ctx.api.updateProfile(ctx.me.id, patch);
+      if (kind === 'avatar') wrap.innerHTML = avatar({ avatar_url: url, username: ctx.me.name }, { big: true });
+      else {
+        wrap.style.backgroundImage = 'url("' + url + '")';
+        wrap.classList.add('has');
+      }
+      toast(kind === 'avatar' ? 'picture changed' : 'banner changed');
+    } catch (e) {
+      toast(e.status === 0 ? 'no connection. try again when you are back online.' : e.message || 'could not upload that');
+    } finally {
+      wrap.classList.remove('busy');
+    }
+  }
+
+  el.querySelector('#avwrap').addEventListener('click', () => setPicture('avatar'));
+  el.querySelector('#banner').addEventListener('click', () => setPicture('banner'));
 
   (async () => {
     let row = null;
