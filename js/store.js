@@ -182,6 +182,20 @@ export function createStore(adapter) {
       return added;
     },
 
+    /* Everything this peer sent me is now seen, on the device. */
+    async markPeerSeen(peer, me, at) {
+      const rows = await adapter.list(MSG, { order: 'created_at' });
+      const when = at || nowIso();
+      let n = 0;
+      for (const m of rows) {
+        if (m.sender === peer && m.recipient === me && m.seen_at == null) {
+          await adapter.put(MSG, { ...m, seen_at: when });
+          n += 1;
+        }
+      }
+      return n;
+    },
+
     async clear() {
       await adapter.clear();
     },
