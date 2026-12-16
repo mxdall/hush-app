@@ -48,7 +48,7 @@ export function chatlist(ctx) {
     } catch (e) {
       /* offline: the id is still a fair label until the profile loads */
     }
-    const name = row.display_name || row.username || peer;
+    const name = (ctx.nickFor && ctx.nickFor(peer)) || row.display_name || row.username || peer;
     const person = { row, name };
     people.set(peer, person);
     return person;
@@ -113,6 +113,7 @@ export function chatlist(ctx) {
     }
   })();
   const onSync = () => render();
+  if (ctx.bus && ctx.bus.on) ctx.bus.on('nicks', () => render());
   ctx.bus.on('sync', onSync);
   return {
     el,
