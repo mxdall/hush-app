@@ -6,6 +6,7 @@ import { createRouter } from './router.js';
 import * as authScreens from './screens/auth.js';
 import * as chatScreens from './screens/chats.js';
 import * as profileScreens from './screens/profile.js';
+import * as peopleScreens from './screens/people.js';
 import { toast } from './ui.js';
 
 /* The Android wrapper reads this exact key and expects { access_token,
@@ -81,6 +82,8 @@ async function boot() {
     you: () => profileScreens.profile(ctx),
     edit: () => profileScreens.edit(ctx),
     viewer: (p) => chatScreens.viewer(ctx, p),
+    friends: () => peopleScreens.friends(ctx),
+    search: () => peopleScreens.search(ctx),
   };
 
   const router = createRouter(app, routes, {
