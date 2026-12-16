@@ -203,6 +203,23 @@ async function boot() {
     if (name) nicks.set(id, name);
     else nicks.delete(id);
   };
+  const blocked = new Set();
+  ctx.isBlocked = (id) => blocked.has(id);
+  ctx.setBlocked = (id, on) => {
+    if (on) blocked.add(id);
+    else blocked.delete(id);
+    events.emit('blocked');
+  };
+  async function loadBlocked() {
+    try {
+      const rows = await api.blocks(state.me.id);
+      blocked.clear();
+      (rows || []).forEach((r) => { if (r.blocked) blocked.add(r.blocked); });
+      events.emit('blocked');
+    } catch (e) {}
+  }
+  ctx.reloadBlocked = loadBlocked;
+
   async function loadNicknames() {
     try {
       const rows = await api.nicknames(state.me.id);
@@ -219,6 +236,7 @@ async function boot() {
     router.replace(firstRun.firstRunDone(state.me.id) ? 'chats' : 'firstrun');
     api.profile(state.me.id).then((row) => theme.adoptAccount(row)).catch(() => {});
     loadNicknames();
+    loadBlocked();
     startSync();
   } else {
     router.replace('signin');
