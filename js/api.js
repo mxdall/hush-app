@@ -158,6 +158,9 @@ export function createApi({ url = baseUrl(), key = SUPABASE_KEY, fetchImpl = def
         headers: { Prefer: returning ? 'return=representation' : 'return=minimal' },
       });
     },
+    remove(table, query) {
+      return request('/rest/v1/' + table + '?' + query, { method: 'DELETE' });
+    },
     update(table, query, patch) {
       return request('/rest/v1/' + table + '?' + query, {
         method: 'PATCH',
@@ -229,6 +232,19 @@ export function createApi({ url = baseUrl(), key = SUPABASE_KEY, fetchImpl = def
 
     updateProfile(id, patch) {
       return api.update('profiles', 'id=eq.' + encodeURIComponent(id), patch);
+    },
+
+    /* what you call someone, stored on your account, not theirs */
+    nicknames(owner) {
+      return api.select('nicknames', 'select=peer,nickname&owner=eq.' + encodeURIComponent(owner));
+    },
+
+    async setNickname(owner, peer, nickname) {
+      const q = 'owner=eq.' + encodeURIComponent(owner) + '&peer=eq.' + encodeURIComponent(peer);
+      if (!nickname) return api.remove('nicknames', q);
+      const rows = await api.select('nicknames', 'select=peer&' + q + '&limit=1');
+      if (rows && rows.length) return api.update('nicknames', q, { nickname });
+      return api.insert('nicknames', { owner, peer, nickname });
     },
 
     /* one wallpaper per conversation, stored on the account */
