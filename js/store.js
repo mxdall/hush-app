@@ -150,22 +150,44 @@ export function createStore(adapter) {
       const rows = await adapter.list(MSG, { order: 'created_at' });
       const byPeer = new Map();
       for (const m of rows) {
-        const peer = m.sender === me ? m.recipient : m.sender;
+        /* a group message carries its conversation in peer ("group:<id>"),
+           because a group has no single other person to be the peer */
+        const isGroup = m.peer && String(m.peer).startsWith('group:');
+        const peer = isGroup ? m.peer : m.sender === me ? m.recipient : m.sender;
         if (!peer || peer === me) continue;
         const cur = byPeer.get(peer);
         if (!cur || cur.last.created_at < m.created_at) {
           byPeer.set(peer, { peer, last: m });
         }
       }
-      const list = [...byPeer.values()].map((c) => ({
-        peer: c.peer,
-        last: c.last,
-        unread: rows.filter(
-          (m) => m.sender === c.peer && m.recipient === me && m.seen_at == null
-        ).length,
-      }));
+      const list = [...byPeer.values()].map((c) => {
+        const isGroup = String(c.peer).startsWith('group:');
+        return {
+          peer: c.peer,
+          group: isGroup ? String(c.peer).slice(6) : null,
+          last: c.last,
+          unread: isGroup
+            ? rows.filter((m) => m.peer === c.peer && m.sender !== me && m.seen_at == null).length
+            : rows.filter((m) => m.sender === c.peer && m.recipient === me && m.seen_at == null).length,
+        };
+      });
       list.sort((a, b) => (a.last.created_at < b.last.created_at ? 1 : -1));
       return list;
+    },
+
+    /* Everything this group holds, marked seen on the device. */
+    async markGroupSeen(groupId, me, at) {
+      const key = 'group:' + groupId;
+      const rows = await adapter.list(MSG, { order: 'created_at' });
+      const when = at || nowIso();
+      let n = 0;
+      for (const m of rows) {
+        if (m.peer === key && m.sender !== me && m.seen_at == null) {
+          await adapter.put(MSG, { ...m, seen_at: when });
+          n += 1;
+        }
+      }
+      return n;
     },
 
     /* Merge a batch from the server. Server rows carry client_id when they
