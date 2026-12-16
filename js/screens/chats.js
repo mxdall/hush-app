@@ -35,7 +35,7 @@ function groupRow(chat, group, who, name, bodyText) {
     '<div class="row" data-peer="' + esc(chat.peer) + '" data-group="' + esc(chat.group) + '">' +
     groupAvatar(group, { cls: 'row-av' }) +
     '<div class="mid"><div class="nm">' + esc(name) + '</div>' +
-    '<div class="ms">' + (who ? '<span class="who">' + esc(who) + ':</span> ' : '') + esc(bodyText) + '</div></div>' +
+    '<div class="ms">' + (who ? '<span class="snd">' + esc(who) + ': </span>' : '') + esc(bodyText) + '</div></div>' +
     '<span class="right"><div class="tm">' + esc(stamp(last.created_at)) + '</div>' +
     (chat.unread ? '<div class="badge">' + chat.unread + '</div>' : '') +
     '</span></div>'
