@@ -10,6 +10,7 @@ import * as peopleScreens from './screens/people.js';
 import * as settingsScreens from './screens/settings.js';
 import * as personScreens from './screens/person.js';
 import * as firstRun from './screens/firstrun.js';
+import * as feedScreens from './screens/feed.js';
 import { toast } from './ui.js';
 
 /* The Android wrapper reads this exact key and expects { access_token,
@@ -93,6 +94,7 @@ async function boot() {
     person: (p) => personScreens.person(ctx, p),
     firstrun: () => firstRun.themeStep(ctx),
     tutorial: () => firstRun.tutorial(ctx),
+    feed: () => feedScreens.feed(ctx),
   };
 
   const router = createRouter(app, routes, {
