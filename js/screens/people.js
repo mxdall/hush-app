@@ -16,7 +16,21 @@ export function friends(ctx) {
   const list = el.querySelector('#flist');
   el.querySelector('[data-act=find]').addEventListener('click', () => ctx.go('search'));
 
-  (async () => {
+  const name = (p, id) => (ctx.nameFor ? ctx.nameFor(p, id) : p.display_name || p.username || id);
+
+  function row(p, id, actionHtml) {
+    const nm = name(p, id);
+    return (
+      '<div class="row frow" data-peer="' + esc(id) + '" data-name="' + esc(nm) + '">' +
+      avatar(p, { cls: 'row-av' }) +
+      '<div class="mid"><div class="nm">' + esc(nm) + '</div>' +
+      '<div class="ms">' + esc(p.bio || '@' + (p.username || '')) + '</div></div>' +
+      (actionHtml || '') +
+      '</div>'
+    );
+  }
+
+  async function load() {
     let rows = [];
     try {
       rows = await ctx.api.friendships(ctx.me.id);
@@ -24,36 +38,71 @@ export function friends(ctx) {
       list.innerHTML = '<div class="empty">could not load your friends. no connection?</div>';
       return;
     }
-    if (!rows.length) {
-      list.innerHTML = '<div class="empty">no friends yet. when someone adds you, they show up here.</div>';
-      return;
-    }
-    const ids = rows.map((r) => (r.requester === ctx.me.id ? r.addressee : r.requester));
+    const incoming = rows.filter((r) => r.status === 'pending' && r.addressee === ctx.me.id);
+    const outgoing = rows.filter((r) => r.status === 'pending' && r.requester === ctx.me.id);
+    const accepted = rows.filter((r) => r.status === 'accepted');
+    const ids = [...new Set([...incoming, ...outgoing, ...accepted].map((r) => (r.requester === ctx.me.id ? r.addressee : r.requester)))];
     let people = [];
-    try {
-      people = await ctx.api.profiles(ids);
-    } catch (e) {
-      people = ids.map((id) => ({ id, username: id }));
+    if (ids.length) {
+      try {
+        people = await ctx.api.profiles(ids);
+      } catch (e) {
+        people = ids.map((id) => ({ id, username: id }));
+      }
     }
     const byId = new Map(people.map((p) => [p.id, p]));
-    list.innerHTML = ids
-      .map((id) => {
-        const p = byId.get(id) || { id, username: id };
-        const name = p.display_name || p.username || id;
-        return (
-          '<div class="row" data-peer="' + esc(id) + '" data-name="' + esc(name) + '">' +
-          avatar(p, { cls: 'row-av' }) +
-          '<div class="mid"><div class="nm">' + esc(name) + '</div>' +
-          '<div class="ms">' + esc(p.bio || '@' + (p.username || '')) + '</div></div>' +
-          '<span class="right">' + icon('chats') + '</span></div>'
-        );
-      })
-      .join('');
+    const get = (id) => byId.get(id) || { id, username: id };
+    const out = [];
+
+    if (incoming.length) {
+      out.push('<div class="sec"><div class="micro">wants to be friends</div></div>');
+      incoming.forEach((r) => {
+        out.push(row(get(r.requester), r.requester,
+          '<span class="acts2"><button class="mini acc" data-do="accept" data-id="' + esc(r.id) + '">accept</button>' +
+          '<button class="mini" data-do="decline" data-id="' + esc(r.id) + '">no</button></span>'));
+      });
+    }
+    if (outgoing.length) {
+      out.push('<div class="sec"><div class="micro">waiting on them</div></div>');
+      outgoing.forEach((r) => {
+        out.push(row(get(r.addressee), r.addressee,
+          '<span class="acts2"><button class="mini" data-do="cancel" data-id="' + esc(r.id) + '">cancel</button></span>'));
+      });
+    }
+    out.push('<div class="sec"><div class="micro">friends</div></div>');
+    if (!accepted.length) {
+      out.push('<div class="empty">no friends yet. when someone adds you, they show up here.</div>');
+    } else {
+      accepted.forEach((r) => {
+        const id = r.requester === ctx.me.id ? r.addressee : r.requester;
+        out.push(row(get(id), id, '<span class="right">' + icon('chats') + '</span>'));
+      });
+    }
+    list.innerHTML = out.join('');
+
+    list.querySelectorAll('[data-do]').forEach((b) => {
+      b.addEventListener('click', async (ev) => {
+        ev.stopPropagation();
+        const what = b.dataset.do;
+        b.disabled = true;
+        try {
+          if (what === 'accept') await ctx.api.answerFriend(b.dataset.id, true);
+          else if (what === 'decline') await ctx.api.answerFriend(b.dataset.id, false);
+          else if (what === 'cancel') await ctx.api.dropFriendship(b.dataset.id);
+          await load();
+        } catch (e) {
+          b.disabled = false;
+          toast(e.status === 0 ? 'no connection. try again when you are back.' : e.message || 'that did not work');
+        }
+      });
+    });
     list.querySelectorAll('.row').forEach((r) => {
       r.addEventListener('click', () => ctx.go('person', { peer: r.dataset.peer, name: r.dataset.name }));
     });
-  })();
+  }
 
+  load();
+  if (ctx.bus && ctx.bus.on) ctx.bus.on('friends', () => load());
   return { el };
 }
 
