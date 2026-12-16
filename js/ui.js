@@ -83,3 +83,24 @@ export function avatar(profile, { big = false, cls = '' } = {}) {
   }
   return '<div class="' + klass + '">' + esc(initial(name || '?')) + '</div>';
 }
+
+/* The tab bar. Every tab root carries it, so no tab is ever a dead end. */
+export function tabs(active, iconFn) {
+  const items = [
+    ['chats', 'chats'],
+    ['videos', 'feed'],
+    ['friends', 'friends'],
+    ['you', 'you'],
+  ];
+  return (
+    '<nav>' +
+    items
+      .map(
+        ([ic, label]) =>
+          '<a class="' + (label === active ? 'on' : '') + '" data-tab="' + label + '">' +
+          iconFn(ic) + '<span>' + label + '</span></a>'
+      )
+      .join('') +
+    '</nav>'
+  );
+}
