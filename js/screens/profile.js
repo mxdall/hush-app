@@ -22,6 +22,7 @@ export function profile(ctx) {
       '<div class="pbanner" id="banner"></div>' +
       '<div class="phead"><div id="avwrap">' + avatar({ username: '?' }, { big: true }) + '</div>' +
       '<div class="pname" id="name"></div>' +
+      '<div class="psub" id="subline" hidden></div>' +
       '<div class="phandle" id="handle"></div>' +
       '<div class="stats" id="stats"></div>' +
       '<div class="pbtns"><div class="btn ghost" data-act="edit">edit profile</div></div></div>' +
@@ -91,7 +92,24 @@ export function profile(ctx) {
     const name = (row && (row.display_name || row.username)) || ctx.me.name || '';
     el.querySelector('#name').textContent = name;
     el.querySelector('#handle').textContent = row ? joined(row.created_at) : '';
-    el.querySelector('#avwrap').innerHTML = avatar(row || { username: name }, { big: true });
+    const wrap = el.querySelector('#avwrap');
+    wrap.innerHTML = avatar(row || { username: name }, { big: true });
+    if (row && row.ring && row.accent) {
+      wrap.classList.add('ringed', row.ring);
+      wrap.style.setProperty('--ring', row.accent);
+    }
+    const line = el.querySelector('#subline');
+    const bits = [];
+    if (row && row.pronouns) bits.push(row.pronouns);
+    if (row && row.mood) bits.push(row.mood);
+    if (line) {
+      line.textContent = bits.join(' · ');
+      line.hidden = bits.length === 0;
+    }
+    if (row && row.accent) {
+      const nm = el.querySelector('#name');
+      if (nm) nm.style.color = row.accent;
+    }
     const banner = el.querySelector('#banner');
     if (row && row.banner_url) {
       banner.style.backgroundImage = 'url("' + row.banner_url + '")';
@@ -115,6 +133,8 @@ export function profile(ctx) {
   return { el };
 }
 
+const COLOURS = ['#4cd6ff','#5aa9ff','#b388ff','#ff6fa5','#ff8a3d','#ffc24b','#45e0a0','#a3e635'];
+
 export function edit(ctx) {
   const el = h(
     '<section class="screen">' +
@@ -125,6 +145,15 @@ export function edit(ctx) {
       '<div class="afld"><span class="at">@</span><input id="username" readonly></div>' +
       '<div class="afld"><input id="display" placeholder="your name" autocapitalize="words"></div>' +
       '<div class="afld"><input id="bio" placeholder="a line about you"></div>' +
+      '<div class="afld"><input id="pronouns" placeholder="pronouns (optional)" autocapitalize="none"></div>' +
+      '<div class="afld"><input id="mood" placeholder="mood (optional)"></div>' +
+      '<div class="pickrow"><span class="plbl">your colour</span><span class="swatches" id="swatches">' +
+      COLOURS.map((c) => '<button class="sw" data-colour="' + c + '" style="background:' + c + '"></button>').join('') +
+      '</span></div>' +
+      '<div class="pickrow"><span class="plbl">picture ring</span><span class="ringpick" id="ringpick">' +
+      [['none','none'],['solid','solid'],['gradient','gradient']].map(([id, label]) =>
+        '<button class="rbtn" data-ring="' + id + '">' + label + '</button>').join('') +
+      '</span></div>' +
       '<div class="amsg"></div>' +
       '<div class="grow"></div></div>' +
       '<div class="abot"><div class="btn" data-act="save">save</div>' +
@@ -134,6 +163,28 @@ export function edit(ctx) {
   const user = el.querySelector('#username');
   const display = el.querySelector('#display');
   const bio = el.querySelector('#bio');
+  const pronouns = el.querySelector('#pronouns');
+  const mood = el.querySelector('#mood');
+  let colour = '';
+  let ring = 'none';
+  const swatches = el.querySelector('#swatches');
+  const ringpick = el.querySelector('#ringpick');
+  function markColour() {
+    swatches.querySelectorAll('.sw').forEach((b) => b.classList.toggle('on', b.dataset.colour === colour));
+    ringpick.querySelectorAll('.rbtn').forEach((b) => b.classList.toggle('on', b.dataset.ring === ring));
+  }
+  swatches.addEventListener('click', (ev) => {
+    const b = ev.target.closest('.sw');
+    if (!b) return;
+    colour = colour === b.dataset.colour ? '' : b.dataset.colour;
+    markColour();
+  });
+  ringpick.addEventListener('click', (ev) => {
+    const b = ev.target.closest('.rbtn');
+    if (!b) return;
+    ring = b.dataset.ring;
+    markColour();
+  });
   const btn = el.querySelector('[data-act=save]');
   const msg = el.querySelector('.amsg');
   el.querySelector('[data-act=cancel]').addEventListener('click', () => ctx.back());
@@ -146,6 +197,11 @@ export function edit(ctx) {
         user.value = row.username || ctx.me.name || '';
         display.value = row.display_name || '';
         bio.value = row.bio || '';
+        pronouns.value = row.pronouns || '';
+        mood.value = row.mood || '';
+        colour = row.accent || '';
+        ring = row.ring || 'none';
+        markColour();
         el.querySelector('#avwrap').innerHTML = avatar(row, { big: true });
       }
     } catch (e) {
@@ -162,6 +218,10 @@ export function edit(ctx) {
       await ctx.api.updateProfile(ctx.me.id, {
         display_name: display.value.trim() || null,
         bio: bio.value.trim(),
+        pronouns: pronouns.value.trim() || null,
+        mood: mood.value.trim() || null,
+        accent: colour || null,
+        ring: ring === 'none' ? null : ring,
       });
       ctx.back();
     } catch (e) {
