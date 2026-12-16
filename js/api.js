@@ -238,6 +238,22 @@ export function createApi({ url = baseUrl(), key = SUPABASE_KEY, fetchImpl = def
       );
     },
 
+    /* Stories that have not expired yet. With an owner, that person's own
+       stories; without, everyone's, newest first. */
+    stories(owner) {
+      const now = encodeURIComponent(new Date().toISOString());
+      const mine = owner ? '&owner=eq.' + encodeURIComponent(owner) : '';
+      return api.select(
+        'stories',
+        'select=id,owner,kind,media_url,caption,audience,created_at,expires_at' +
+          '&expires_at=gt.' + now + mine + '&order=created_at.desc&limit=60'
+      );
+    },
+
+    markStorySeen(storyId, viewer) {
+      return api.insert('story_views', { story_id: storyId, viewer });
+    },
+
     /* Accepted friendships either way round. */
     friendships(id) {
       return api.select(
