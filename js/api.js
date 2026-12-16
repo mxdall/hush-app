@@ -198,6 +198,31 @@ export function createApi({ url = baseUrl(), key = SUPABASE_KEY, fetchImpl = def
       return api.insert('messages', row).then((rows) => (Array.isArray(rows) ? rows[0] : rows));
     },
 
+    /* Upload to the "media" bucket, the one the live app already writes to.
+       The path is ours: kind/user/time.ext, so nothing overwrites anything. */
+    async upload(blob, path) {
+      const h = {
+        apikey: key,
+        Authorization: 'Bearer ' + (auth && auth.access_token ? auth.access_token : ''),
+        'Content-Type': blob.type || 'application/octet-stream',
+        'x-upsert': 'false',
+      };
+      const res = await fetchImpl(url + '/storage/v1/object/media/' + path, {
+        method: 'POST',
+        headers: h,
+        body: blob,
+      });
+      if (!res.ok) {
+        let msg = 'upload failed';
+        try {
+          const j = await res.json();
+          msg = j.message || j.error || msg;
+        } catch (e) {}
+        throw new ApiError(msg, res.status, null);
+      }
+      return url + '/storage/v1/object/public/media/' + path;
+    },
+
     profile(id) {
       return api.select('profiles', 'select=*&id=eq.' + encodeURIComponent(id) + '&limit=1');
     },
