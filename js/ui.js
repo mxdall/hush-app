@@ -81,26 +81,84 @@ export function avatar(profile, { big = false, cls = '' } = {}) {
       esc(name) + '" onerror="this.parentNode.classList.remove(\'has-img\');this.remove()"></div>'
     );
   }
-  return '<div class="' + klass + '">' + esc(initial(name || '?')) + '</div>';
+  const tone = toneFor(profile && profile.id ? profile.id : name);
+  return (
+    '<div class="' + klass + ' tone" style="--tone:' + tone.bg + ';--tone-ink:' + tone.ink + '">' +
+    esc(initial(name || '?')) + '</div>'
+  );
+}
+
+/* Six fixed tones, each with its own ink so the letter always reads. A person
+   keeps the same tone for as long as the same id comes back. */
+const TONES = [
+  { bg: '#4cd6ff', ink: '#04161c' },
+  { bg: '#8b5cf6', ink: '#ffffff' },
+  { bg: '#ff6ba8', ink: '#2a0410' },
+  { bg: '#ffb84d', ink: '#2a1a00' },
+  { bg: '#2dd4bf', ink: '#00201c' },
+  { bg: '#5b8cff', ink: '#03102e' },
+];
+
+export function toneFor(key) {
+  const s = String(key || '');
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  return TONES[h % TONES.length];
 }
 
 /* The tab bar. Every tab root carries it, so no tab is ever a dead end. */
-export function tabs(active, iconFn) {
+/* The tab bar. One element, built once and never rebuilt, so the pill can
+   travel from tab to tab. Only transform animates; a tap mid-flight retargets
+   the same transition instead of restarting it, which is what makes a second
+   tap in quick succession continue from where the pill is. */
+export function tabbar(iconFn) {
   const items = [
     ['chats', 'chats'],
     ['videos', 'feed'],
     ['friends', 'friends'],
     ['you', 'you'],
   ];
-  return (
-    '<nav>' +
-    items
-      .map(
-        ([ic, label]) =>
-          '<a class="' + (label === active ? 'on' : '') + '" data-tab="' + label + '">' +
-          iconFn(ic) + '<span>' + label + '</span></a>'
-      )
-      .join('') +
-    '</nav>'
+  const el = h(
+    '<nav class="tabbar" hidden><span class="tabpill"></span>' +
+      items
+        .map(
+          ([ic, label]) =>
+            '<a data-tab="' + label + '">' + iconFn(ic) + '<span>' + label + '</span></a>'
+        )
+        .join('') +
+      '</nav>'
   );
+  const pill = el.querySelector('.tabpill');
+
+  function place(instant) {
+    const a = el.querySelector('a.on');
+    if (!a) {
+      pill.style.opacity = '0';
+      return;
+    }
+    const w = Math.round(a.offsetWidth - 26);
+    const x = Math.round(a.offsetLeft + (a.offsetWidth - w) / 2);
+    pill.style.width = w + 'px';
+    if (instant) {
+      const was = pill.style.transition;
+      pill.style.transition = 'none';
+      pill.style.transform = 'translateX(' + x + 'px)';
+      pill.style.opacity = '1';
+      void pill.offsetWidth;
+      pill.style.transition = was;
+      return;
+    }
+    pill.style.transform = 'translateX(' + x + 'px)';
+    pill.style.opacity = '1';
+  }
+
+  return {
+    el,
+    set(active, instant) {
+      const a = [...el.querySelectorAll('a')].find((n) => n.dataset.tab === active);
+      if (!a) return;
+      el.querySelectorAll('a').forEach((n) => n.classList.toggle('on', n === a));
+      place(!!instant);
+    },
+  };
 }
