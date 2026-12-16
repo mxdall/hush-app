@@ -60,7 +60,8 @@ export function person(ctx, params) {
     const chats = await ctx.store.chats(ctx.me.id);
     if (chats.some((c) => c.peer === peer)) {
       if (stats.length) stats.push('<div class="vline"></div>');
-      stats.push('<div class="stat"><div class="n">' + (chats.find((c) => c.peer === peer).unread || 0) + '</div><div class="l">unread</div></div>');
+      const unread = chats.find((c) => c.peer === peer).unread || 0;
+      stats.push('<div class="stat"><div class="n">' + unread + '</div><div class="l">unread from them</div></div>');
     }
     if (stats.length) el.querySelector('#stats').innerHTML = stats.join('');
   })();
