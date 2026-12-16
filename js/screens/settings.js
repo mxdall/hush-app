@@ -1,6 +1,7 @@
 /* Settings. Every row here does something real; there are no decorative
    switches. Anything that needs a feature we have not built is not listed. */
 import { h, icon, esc, toast } from '../ui.js';
+import * as theme from '../theme.js';
 
 const VERSION = '2.0.0';
 
@@ -10,10 +11,14 @@ export function settings(ctx) {
       '<header class="push"><span class="icon" data-back="1">' + icon('back') + '</span>' +
       '<h1>settings</h1><span class="grow"></span></header>' +
       '<div class="list">' +
-      '<div class="sec"><div class="micro">look</div></div>' +
-      '<div class="srow" data-act="theme"><span class="i">' + icon('theme').replace(/^<span[^>]*>|<\/span>$/g, '') + '</span>' +
-      '<span>theme</span><span class="val" id="themeval">dark</span>' +
-      '<span class="chev">' + icon('chev').replace(/^<span[^>]*>|<\/span>$/g, '') + '</span></div>' +
+      '<div class="sec"><div class="micro">theme</div></div>' +
+      '<div class="themegrid" id="themegrid">' +
+      theme.list().map((t) =>
+        '<button class="sw" data-theme="' + t.id + '">' +
+        '<span class="chip" style="background:' + t.bg + '"><i style="background:' + t.acc + '"></i></span>' +
+        '<span class="lbl">' + t.label + '</span></button>'
+      ).join('') +
+      '</div>' +
 
       '<div class="sec"><div class="micro">storage</div></div>' +
       '<div class="srow" data-act="cache"><span class="i">' + icon('storage').replace(/^<span[^>]*>|<\/span>$/g, '') + '</span>' +
@@ -30,14 +35,18 @@ export function settings(ctx) {
 
   el.querySelector('[data-back]').addEventListener('click', () => ctx.back());
 
-  const themeVal = el.querySelector('#themeval');
-  themeVal.textContent = document.documentElement.dataset.mode || 'dark';
-  el.querySelector('[data-act=theme]').addEventListener('click', () => {
-    const next = document.documentElement.dataset.mode === 'light' ? 'dark' : 'light';
-    document.documentElement.dataset.mode = next;
-    localStorage.setItem('hush-theme', next);
-    themeVal.textContent = next;
+  /* the theme grid: one tap paints the whole app and saves it to the account */
+  const grid = el.querySelector('#themegrid');
+  function markTheme() {
+    grid.querySelectorAll('.sw').forEach((b) => b.classList.toggle('on', b.dataset.theme === theme.current()));
+  }
+  grid.addEventListener('click', (ev) => {
+    const b = ev.target.closest('.sw');
+    if (!b) return;
+    theme.save(b.dataset.theme, ctx);
+    markTheme();
   });
+  markTheme();
 
   /* Clearing the device copy is safe: it deletes the local database and the
      cached shell, never anything on the server. The session stays, so the next
