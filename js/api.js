@@ -355,6 +355,60 @@ export function createApi({ url = baseUrl(), key = SUPABASE_KEY, fetchImpl = def
       );
     },
 
+    /* ---- groups --------------------------------------------------------- */
+    /* The groups this person is in, and the rows behind them. Groups are
+       additive: a failure here must never take the direct messages with it. */
+    myGroups(me) {
+      return api.select('group_members', 'select=group_id&user_id=eq.' + encodeURIComponent(me));
+    },
+    groupsByIds(ids) {
+      if (!ids || !ids.length) return Promise.resolve([]);
+      const list = ids.map(encodeURIComponent).join(',');
+      return api.select('groups', 'select=*&id=in.(' + list + ')&archived=eq.false');
+    },
+    groupMembers(ids) {
+      if (!ids || !ids.length) return Promise.resolve([]);
+      const list = ids.map(encodeURIComponent).join(',');
+      return api.select('group_members', 'select=group_id,user_id,joined_at&group_id=in.(' + list + ')');
+    },
+    groupChannels(ids) {
+      if (!ids || !ids.length) return Promise.resolve([]);
+      const list = ids.map(encodeURIComponent).join(',');
+      return api.select('group_channels', 'select=id,group_id,name,kind,position&group_id=in.(' + list + ')&order=position.asc');
+    },
+    groupMessages(ids, { limit = 200 } = {}) {
+      if (!ids || !ids.length) return Promise.resolve([]);
+      const list = ids.map(encodeURIComponent).join(',');
+      return api.select(
+        'group_messages',
+        'select=*&group_id=in.(' + list + ')&order=created_at.desc&limit=' + limit
+      );
+    },
+    sendGroupMessage(row) {
+      return api.insert('group_messages', row).then((rows) => (Array.isArray(rows) ? rows[0] : rows));
+    },
+    createGroup({ name, emoji, createdBy }) {
+      return api.insert('groups', { name, emoji: emoji || '\ud83d\udc65', created_by: createdBy })
+        .then((rows) => (Array.isArray(rows) ? rows[0] : rows));
+    },
+    addGroupMember(groupId, userId) {
+      return api.insert('group_members', { group_id: groupId, user_id: userId }, { returning: false });
+    },
+    leaveGroup(groupId, userId) {
+      return api.remove(
+        'group_members',
+        'group_id=eq.' + encodeURIComponent(groupId) + '&user_id=eq.' + encodeURIComponent(userId)
+      );
+    },
+    updateGroup(groupId, patch) {
+      return api.update('groups', 'id=eq.' + encodeURIComponent(groupId), patch);
+    },
+    addGroupChannel(groupId, { name = 'general', kind = 'text', position = 0, createdBy = null } = {}) {
+      return api.insert('group_channels', {
+        group_id: groupId, name, kind, position, created_by: createdBy,
+      }).then((rows) => (Array.isArray(rows) ? rows[0] : rows));
+    },
+
     async profiles(ids) {
       if (!ids.length) return [];
       const q = 'select=*&id=in.(' + ids.map(encodeURIComponent).join(',') + ')';
