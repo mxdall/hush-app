@@ -186,12 +186,30 @@ async function boot() {
      from the device copy, then corrected when the account row arrives */
   theme.boot();
 
+  /* what you call someone lives on your account: loaded once, kept in memory,
+     refreshed when it changes here. */
+  const nicks = new Map();
+  ctx.nickFor = (id) => nicks.get(id) || '';
+  ctx.nickSet = (id, name) => {
+    if (name) nicks.set(id, name);
+    else nicks.delete(id);
+  };
+  async function loadNicknames() {
+    try {
+      const rows = await api.nicknames(state.me.id);
+      (rows || []).forEach((r) => { if (r.peer && r.nickname) nicks.set(r.peer, r.nickname); });
+      events.emit('nicks');
+    } catch (e) {}
+  }
+  ctx.reloadNicknames = loadNicknames;
+
   ctx.router = router;
   ctx.startSync = startSync;
 
   if (state.me) {
     router.replace(firstRun.firstRunDone(state.me.id) ? 'chats' : 'firstrun');
     api.profile(state.me.id).then((row) => theme.adoptAccount(row)).catch(() => {});
+    loadNicknames();
     startSync();
   } else {
     router.replace('signin');
