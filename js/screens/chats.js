@@ -133,7 +133,7 @@ function attachment(m) {
     return (
       '<div class="frame media" data-open="' + esc(url) + '" data-kind="image">' +
       '<img loading="lazy" src="' + esc(url) + '" alt="" ' +
-      'onload="var f=this.parentNode;if(this.naturalWidth&&this.naturalHeight)f.style.aspectRatio=this.naturalWidth+\' / \'+this.naturalHeight" ' +
+      'onload="var f=this.parentNode,w=this.naturalWidth,h=this.naturalHeight;if(w&&h){var s=Math.min(232/w,420/h);f.style.width=Math.round(w*s)+\'px\';f.style.height=Math.round(h*s)+\'px\';f.style.aspectRatio=\'auto\'}" ' +
       'onerror="var f=this.parentNode;f.classList.add(\'failed\');f.removeAttribute(\'data-open\');this.remove()">' +
       '</div>'
     );
@@ -162,7 +162,41 @@ function attachment(m) {
   return '<div class="file"><span>' + esc(name) + '</span></div>';
 }
 
-function bubble(m, me) {
+
+/* A timestamp belongs on the first message, on a new day, or after a gap of
+   fifteen minutes - measured from the message before it in this thread, never
+   from a fixed clock bucket. */
+const GAP_MS = 15 * 60 * 1000;
+function needsStamp(m, prev) {
+  if (!prev) return true;
+  const t = new Date(m.created_at || 0).getTime();
+  const p = new Date(prev.created_at || 0).getTime();
+  if (!t || !p) return true;
+  if (dayLabel(m.created_at) !== dayLabel(prev.created_at)) return true;
+  return t - p >= GAP_MS;
+}
+
+/* One place builds the thread body, so the gap rule and the day dividers
+   cannot drift apart between the first paint and a paged-in chunk. */
+function threadHtml(messages, me) {
+  let prev = null;
+  let day = null;
+  return messages
+    .map((m) => {
+      const d = dayLabel(m.created_at);
+      let out = '';
+      if (d && d !== day) {
+        day = d;
+        out += '<div class="day">' + esc(d) + '</div>';
+      }
+      out += bubble(m, me, prev);
+      prev = m;
+      return out;
+    })
+    .join('');
+}
+
+function bubble(m, me, prev) {
   const out = m.sender === me;
   const cls = out ? 'out' : 'in';
   let inner = '';
@@ -191,10 +225,15 @@ function bubble(m, me) {
       : '';
   if (!inner) return '';
   const fresh = m.created_at && Date.now() - new Date(m.created_at).getTime() < 2500;
+  /* a time is worth showing when it tells you something: the first message,
+     a new day, or a gap of a quarter of an hour. Otherwise the row stays clean
+     and the tick still gets its place. */
+  const show = needsStamp(m, prev);
+  const line = (show ? esc(stamp(m.created_at)) : '') + mark;
   return (
     '<div class="grp ' + (out ? 'out' : '') + (fresh ? ' fresh' : '') + (out ? '' : ' in-side') + '" data-cid="' + esc(m.client_id || '') + '">' +
     inner +
-    '<div class="stamp">' + esc(stamp(m.created_at)) + mark + '</div>' +
+    (line ? '<div class="stamp">' + line + '</div>' : '') +
     '</div>'
   );
 }
@@ -231,7 +270,7 @@ export function thread(ctx, params) {
     const page = await ctx.store.thread(peer, ctx.me.id, { limit: 40 });
     hasMore = page.hasMore;
     list.innerHTML =
-      page.messages.map((m) => bubble(m, ctx.me.id)).join('') || '<div class="empty">no messages yet</div>';
+      threadHtml(page.messages, ctx.me.id) || '<div class="empty">no messages yet</div>';
     if (stick) list.scrollTop = list.scrollHeight;
   }
 
@@ -251,7 +290,7 @@ export function thread(ctx, params) {
       });
       hasMore = page.hasMore;
       list.innerHTML =
-        page.messages.map((m) => bubble(m, ctx.me.id)).join('') + list.innerHTML;
+        threadHtml(page.messages, ctx.me.id) + list.innerHTML;
       list.scrollTop = list.scrollHeight - before + keep;
     }
     loading = false;
