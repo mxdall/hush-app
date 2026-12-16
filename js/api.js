@@ -231,6 +231,15 @@ export function createApi({ url = baseUrl(), key = SUPABASE_KEY, fetchImpl = def
       return api.update('profiles', 'id=eq.' + encodeURIComponent(id), patch);
     },
 
+    /* Accepted friendships either way round. */
+    friendships(id) {
+      return api.select(
+        'friendships',
+        'select=requester,addressee,status&or=(requester.eq.' + encodeURIComponent(id) +
+          ',addressee.eq.' + encodeURIComponent(id) + ')&status=eq.accepted'
+      );
+    },
+
     /* How many friends, straight from the friendships table. Counted, never
        guessed: if the read fails the profile simply does not show it. */
     async friendCount(id) {
