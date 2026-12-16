@@ -133,6 +133,7 @@ function attachment(m) {
     return (
       '<div class="frame media" data-open="' + esc(url) + '" data-kind="image">' +
       '<img loading="lazy" src="' + esc(url) + '" alt="" ' +
+      'onload="var f=this.parentNode;if(this.naturalWidth&&this.naturalHeight)f.style.aspectRatio=this.naturalWidth+\' / \'+this.naturalHeight" ' +
       'onerror="var f=this.parentNode;f.classList.add(\'failed\');f.removeAttribute(\'data-open\');this.remove()">' +
       '</div>'
     );
