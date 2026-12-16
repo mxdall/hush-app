@@ -331,6 +331,33 @@ export function thread(ctx, params) {
     });
   }
   el.querySelector('[data-act=wall]').addEventListener('click', wallSheet);
+
+  /* blocked: the thread still shows what was said before, the way in is shut,
+     and the way out is one tap */
+  function paintBlocked() {
+    const on = ctx.isBlocked && ctx.isBlocked(peer);
+    const old = el.querySelector('.blockedbar');
+    if (old) old.remove();
+    el.classList.toggle('isblocked', !!on);
+    if (!on) return;
+    const bar = h(
+      '<div class="blockedbar"><span>you blocked them. their messages will not reach you.</span>' +
+      '<button class="mini" data-act="unblock">unblock</button></div>'
+    );
+    bar.querySelector('[data-act=unblock]').addEventListener('click', async () => {
+      try {
+        await ctx.api.unblock(ctx.me.id, peer);
+        ctx.setBlocked(peer, false);
+        paintBlocked();
+        toast('unblocked');
+      } catch (e) {
+        toast(e.status === 0 ? 'no connection. try again when you are back.' : e.message || 'that did not work');
+      }
+    });
+    el.querySelector('.composer').before(bar);
+  }
+  paintBlocked();
+  if (ctx.bus && ctx.bus.on) ctx.bus.on('blocked', paintBlocked);
   let hasMore = false;
   let loading = false;
 
