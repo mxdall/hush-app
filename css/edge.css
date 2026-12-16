@@ -522,3 +522,43 @@ body[data-tabbar="on"] .toast { bottom: calc(var(--tabbar-h) + 14px); }
 .appbanner .bmid { min-width: 0; flex: 1; }
 .appbanner .bnm { font-family: var(--font-display); font-size: 14px; font-weight: 500; letter-spacing: -.01em; }
 .appbanner .bms { font-size: 12.5px; color: var(--tx2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---- groups -------------------------------------------------------------- */
+/* A group wears the same disc as a person, with its emoji instead of a face,
+   so the chat list does not need a second kind of row. */
+.grpav { display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 500;
+  letter-spacing: -.01em; color: var(--tone-ink); background: var(--tone); }
+.avbig.grpav { font-size: 34px; }
+.row .who { color: var(--tx2); }
+header.chat .who { display: flex; flex-direction: column; min-width: 0; }
+header.chat .who .sub { font-size: 11.5px; color: var(--tx2); margin-top: 1px; }
+/* who is speaking, over the first bubble of their run */
+.sname { font-size: 11px; letter-spacing: .01em; color: var(--acc); margin: 0 0 3px 14px; }
+
+/* making a group */
+.gname { padding: 8px 20px 2px; }
+.gname input { width: 100%; background: var(--fill); border: 1px solid var(--line2); border-radius: 14px;
+  padding: 12px 14px; font: inherit; font-size: 15px; color: var(--tx); }
+.gname input::placeholder { color: var(--tx3, var(--tx2)); }
+.glabel { padding: 18px 20px 6px; font-size: 9px; letter-spacing: .12em; text-transform: uppercase; color: var(--tx2); }
+.row.sel { cursor: pointer; }
+.row.sel .chk { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--line2);
+  display: flex; align-items: center; justify-content: center; color: transparent; flex: none; }
+.row.sel .chk svg { width: 14px; height: 14px; }
+.row.sel.on .chk { background: var(--acc); border-color: transparent; color: #06080a; }
+.ghost { background: none; border: 0; color: var(--tx3, var(--tx2)); font: inherit; font-size: 14px; padding: 6px 2px; }
+.ghost.on { color: var(--acc); }
+
+/* the sheet behind a group's name */
+.ginfo { display: flex; flex-direction: column; align-items: center; padding: 22px 20px 10px; }
+.ginfo .gface { margin-bottom: 10px; }
+.gnamebox { width: 100%; }
+.gnameedit { width: 100%; text-align: center; background: none; border: 0; font: inherit;
+  font-family: var(--font-display); font-size: 20px; letter-spacing: -.01em; color: var(--tx); padding: 4px 0; }
+.gnameedit:focus { outline: none; border-bottom: 1px solid var(--line2); }
+.gsub { font-size: 12.5px; color: var(--tx2); margin-top: 2px; }
+.row.act .nm { font-size: 14px; }
+.row.act .nm.bad { color: #ff6b6b; }
+.mini.rm { font-size: 12px; color: var(--tx2); background: none; border: 1px solid var(--line2);
+  border-radius: 999px; padding: 6px 12px; }
+.gacts { margin-top: 8px; }
