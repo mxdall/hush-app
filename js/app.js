@@ -101,6 +101,8 @@ async function boot() {
      never rebuilds it. That is what lets the pill travel instead of snapping. */
   const bar = tabbar(icon);
   document.body.appendChild(bar.el);
+
+
   const TAB_ROUTES = { chats: 'chats', feed: 'feed', friends: 'friends', you: 'you' };
 
   const router = createRouter(app, routes, {
