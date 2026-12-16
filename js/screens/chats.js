@@ -251,7 +251,8 @@ export function thread(ctx, params) {
       '<span class="acts"><span class="icon">' + icon('call') + '</span><span class="icon">' + icon('video') + '</span>' +
       '<span class="icon" data-act="wall">' + icon('theme') + '</span></span>' +
       '</header>' +
-      '<div class="threadwrap"><div class="threadbg" id="threadbg"></div><div class="thread" id="thread"></div></div>' +
+      '<div class="threadbg" id="threadbg"></div>' +
+      '<div class="threadwrap"><div class="thread" id="thread"></div></div>' +
       '<div class="composer"><div class="add" id="add">' + icon('plus').replace(/^<span[^>]*>|<\/span>$/g, '') + '</div>' +
       '<input class="field" id="text" placeholder="message" autocomplete="off">' +
       '<div class="ctl" id="send">' + icon('mic').replace(/^<span[^>]*>|<\/span>$/g, '') + '</div></div>' +
@@ -261,6 +262,15 @@ export function thread(ctx, params) {
   const list = el.querySelector('#thread');
   const input = el.querySelector('#text');
   const send = el.querySelector('#send');
+  /* the header answers to the same resolver as the list, so a nickname shows
+     here too and changes the moment it is set */
+  const headName = el.querySelector('header .who .nm');
+  const paintName = () => {
+    const nick = ctx.nickFor ? ctx.nickFor(peer) : '';
+    headName.textContent = nick || peerName;
+  };
+  paintName();
+  if (ctx.bus && ctx.bus.on) ctx.bus.on('nicks', paintName);
   const bg = el.querySelector('#threadbg');
 
   /* the wallpaper: painted from the device copy at once, then corrected from
@@ -271,6 +281,7 @@ export function thread(ctx, params) {
     const css = wallpapers.css(value);
     bg.style.background = css === 'none' ? 'none' : css;
     bg.classList.toggle('on', css !== 'none');
+    el.classList.toggle('wallon', css !== 'none');
   }
   paintWall(wall);
   wallpapers.load(ctx, peer).then((v) => { if (v !== wall) paintWall(v); }).catch(() => {});
