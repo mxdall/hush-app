@@ -2,6 +2,7 @@
    Everything shown comes from the profiles row and the device: no counts are
    invented, and a number that cannot be read is left out rather than guessed. */
 import { h, icon, esc, initial, toast, avatar } from '../ui.js';
+import * as theme from '../theme.js';
 import { compressImage, pickFile, stamp } from '../image.js';
 
 const SVG = /^<span[^>]*>|<\/span>$/g;
@@ -42,18 +43,13 @@ export function profile(ctx) {
   el.querySelectorAll('[data-act=edit]').forEach((b) =>
     b.addEventListener('click', () => ctx.go('edit'))
   );
-  el.querySelector('[data-act=theme]').addEventListener('click', () => {
-    const cur = document.documentElement.dataset.mode === 'light' ? 'dark' : 'light';
-    document.documentElement.dataset.mode = cur;
-    localStorage.setItem('hush-theme', cur);
-    el.querySelector('#themeval').textContent = cur;
-  });
+  /* the row opens the real control instead of flipping the mode behind a tap */
+  el.querySelector('[data-act=theme]').addEventListener('click', () => ctx.go('settings'));
   el.querySelector('[data-act=out]').addEventListener('click', () => ctx.signedOut());
   el.querySelector('[data-act=recovery]').addEventListener('click', () => ctx.go('recovery'));
   el.querySelector('[data-act=password]').addEventListener('click', () => toast('changing the password comes in a later build'));
-  el.querySelector('[data-act=theme]').addEventListener('dblclick', () => ctx.go('settings'));
 
-  el.querySelector('#themeval').textContent = document.documentElement.dataset.mode || 'dark';
+  el.querySelector('#themeval').textContent = theme.currentLabel();
 
   /* tap the picture or the banner to change it */
   async function setPicture(kind) {
