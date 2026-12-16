@@ -2,7 +2,7 @@
    Friends come from the friendships table and the profiles rows behind it.
    Search runs on the device first, so it works with no connection: it looks at
    chat names and at message bodies already stored. */
-import { h, icon, esc, initial, avatar, toast } from '../ui.js';
+import { h, icon, esc, initial, avatar, toast, tabs } from '../ui.js';
 
 export function friends(ctx) {
   const el = h(
@@ -62,7 +62,7 @@ export function friends(ctx) {
       })
       .join('');
     list.querySelectorAll('.row').forEach((r) => {
-      r.addEventListener('click', () => ctx.go('thread', { peer: r.dataset.peer, name: r.dataset.name }));
+      r.addEventListener('click', () => ctx.go('person', { peer: r.dataset.peer, name: r.dataset.name }));
     });
   })();
 
