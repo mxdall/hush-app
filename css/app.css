@@ -59,7 +59,7 @@ body {
 /* a picture keeps its own shape: a wide screenshot was being cropped to a
    4:3 window and showed a fragment of itself. The frame takes the picture's
    ratio as soon as the file arrives, and 4:3 stands in while it loads. */
-.bub .frame.media { width: 232px; max-width: 100%; height: auto; max-height: 340px; aspect-ratio: 4 / 3;
+.bub .frame.media { width: 232px; max-width: 100%; height: auto; max-height: 420px; aspect-ratio: 4 / 3;
   border-radius: 14px; overflow: hidden; position: relative; }
 .bub .frame.media img, .bub .frame.media video { width: 100%; height: 100%; object-fit: cover; display: block; }
 .bub .frame.media.failed { width: auto; height: auto; padding: 10px 12px; }
