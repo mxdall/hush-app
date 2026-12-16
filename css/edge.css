@@ -213,6 +213,10 @@ header.push .icon { width: 34px; height: 34px; display: flex; align-items: cente
 .tile .vplay .play { width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(255,255,255,.55);
   background: rgba(0,0,0,.32); color: #fff; display: flex; align-items: center; justify-content: center; }
 .tile .vplay .play .icon { width: 20px; height: 20px; }
+/* a picture that is still loading reads as a raised panel, not as a hole in
+   the thread; the picture covers it the moment it arrives */
+.bub .frame.media { background: var(--raise); }
+
 /* no poster: the tile is a row, not a hollow frame. The avatar stays in the
    same left column as every other row; the play disc goes inline with the
    caption. */
