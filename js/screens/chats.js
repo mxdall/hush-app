@@ -31,6 +31,9 @@ function row(chat, profile, name) {
     ? 'message deleted'
     : last.body || (last.attachment_type ? words[String(last.attachment_type).toLowerCase()] || 'attachment' : '');
   return (
+    // data-peer is a contract with the Android wrapper: it is the only place
+    // the peer exists in the DOM, and the watcher reads it to know which chat
+    // is open. Renaming it silently kills notifications.
     '<div class="row" data-peer="' + esc(chat.peer) + '">' +
     avatar(profile, { cls: 'row-av' }) +
     '<div class="mid"><div class="nm">' + esc(name) + '</div>' +
@@ -203,8 +206,9 @@ function bubble(m, me) {
       ? '<span class="tick bad">not sent</span>'
       : '';
   if (!inner) return '';
+  const fresh = m.created_at && Date.now() - new Date(m.created_at).getTime() < 2500;
   return (
-    '<div class="grp ' + (out ? 'out' : '') + '" data-cid="' + esc(m.client_id || '') + '">' +
+    '<div class="grp ' + (out ? 'out' : '') + (fresh ? ' fresh' : '') + (out ? '' : ' in-side') + '" data-cid="' + esc(m.client_id || '') + '">' +
     inner +
     '<div class="stamp">' + esc(stamp(m.created_at)) + mark + '</div>' +
     '</div>'
