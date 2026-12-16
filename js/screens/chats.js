@@ -183,6 +183,8 @@ function needsStamp(m, prev) {
 function threadHtml(messages, me) {
   let prev = null;
   let day = null;
+  const byId = new Map();
+  messages.forEach((m) => { if (m.id) byId.set(m.id, m); });
   return messages
     .map((m) => {
       const d = dayLabel(m.created_at);
@@ -191,14 +193,26 @@ function threadHtml(messages, me) {
         day = d;
         out += '<div class="day">' + esc(d) + '</div>';
       }
-      out += bubble(m, me, prev);
+      out += bubble(m, me, prev, byId);
       prev = m;
       return out;
     })
     .join('');
 }
 
-function bubble(m, me, prev) {
+const MEDIA_WORD = { image: 'a photo', photo: 'a photo', video: 'a video', audio: 'a voice note', voice: 'a voice note', file: 'a file' };
+function mediaWord(type) {
+  return MEDIA_WORD[String(type || '').toLowerCase()] || 'a message';
+}
+
+function quoteFor(m, byId) {
+  if (!m.reply_to) return '';
+  const src = byId && byId.get(m.reply_to);
+  const text = src ? (src.body || mediaWord(src.attachment_type)) : 'an earlier message';
+  return '<div class="quote"><span class="qi">reply</span><span class="qt">' + esc(String(text).slice(0, 120)) + '</span></div>';
+}
+
+function bubble(m, me, prev, byId) {
   const out = m.sender === me;
   const cls = out ? 'out' : 'in';
   let inner = '';
@@ -232,8 +246,9 @@ function bubble(m, me, prev) {
      and the tick still gets its place. */
   const show = needsStamp(m, prev);
   const line = (show ? esc(stamp(m.created_at)) : '') + mark;
+  inner = quoteFor(m, byId) + inner;
   return (
-    '<div class="grp ' + (out ? 'out' : '') + (fresh ? ' fresh' : '') + (out ? '' : ' in-side') + '" data-cid="' + esc(m.client_id || '') + '">' +
+    '<div class="grp ' + (out ? 'out' : '') + (fresh ? ' fresh' : '') + (out ? '' : ' in-side') + '" data-cid="' + esc(m.client_id || '') + '" data-id="' + esc(m.id || '') + '">' +
     inner +
     (line ? '<div class="stamp">' + line + '</div>' : '') +
     '</div>'
@@ -248,13 +263,13 @@ export function thread(ctx, params) {
       '<header class="chat"><span class="icon" data-back="1">' + icon('back') + '</span>' +
       avatar(params.profile || { username: peerName }) +
       '<span class="who"><span class="nm">' + esc(peerName) + '</span></span>' +
-      '<span class="acts"><span class="icon">' + icon('call') + '</span><span class="icon">' + icon('video') + '</span>' +
+      '<span class="acts"><span class="icon" data-act="call">' + icon('call') + '</span><span class="icon" data-act="video">' + icon('video') + '</span>' +
       '<span class="icon" data-act="wall">' + icon('theme') + '</span></span>' +
       '</header>' +
       '<div class="threadbg" id="threadbg"></div>' +
       '<div class="threadwrap"><div class="thread" id="thread"></div></div>' +
       '<div class="composer"><div class="add" id="add">' + icon('plus').replace(/^<span[^>]*>|<\/span>$/g, '') + '</div>' +
-      '<input class="field" id="text" placeholder="message" autocomplete="off">' +
+      '<textarea class="field" id="text" rows="1" placeholder="message" autocomplete="off"></textarea>' +
       '<div class="ctl" id="send">' + icon('mic').replace(/^<span[^>]*>|<\/span>$/g, '') + '</div></div>' +
       '</section>'
   );
@@ -339,7 +354,25 @@ export function thread(ctx, params) {
     const old = el.querySelector('.blockedbar');
     if (old) old.remove();
     el.classList.toggle('isblocked', !!on);
-    if (!on) return;
+    el.querySelectorAll('[data-act=call], [data-act=video]').forEach((b) => {
+      b.classList.toggle('off', !!on);
+      if (!b.dataset.wired) {
+        b.dataset.wired = '1';
+        b.addEventListener('click', () => {
+          if (ctx.isBlocked && ctx.isBlocked(peer)) {
+            toast('you blocked them. unblock to call.');
+            return;
+          }
+          toast('calls are not built yet. this is the next piece.');
+        });
+      }
+    });
+    if (!on) {
+      if (list.querySelector('.empty.blocked')) render();
+      return;
+    }
+    const empty = list.querySelector('.empty');
+    if (empty) empty.textContent = 'you blocked them, so this thread is closed.';
     const bar = h(
       '<div class="blockedbar"><span>you blocked them. their messages will not reach you.</span>' +
       '<button class="mini" data-act="unblock">unblock</button></div>'
@@ -355,6 +388,8 @@ export function thread(ctx, params) {
       }
     });
     el.querySelector('.composer').before(bar);
+    /* the bar takes height off the thread, so keep the newest message in view */
+    list.scrollTop = list.scrollHeight;
   }
   paintBlocked();
   if (ctx.bus && ctx.bus.on) ctx.bus.on('blocked', paintBlocked);
@@ -371,6 +406,8 @@ export function thread(ctx, params) {
     hasMore = page.hasMore;
     list.innerHTML =
       threadHtml(page.messages, ctx.me.id) || '<div class="empty">no messages yet</div>';
+    /* the dots were inside the list that just got replaced */
+    dots = null;
     if (stick) list.scrollTop = list.scrollHeight;
   }
 
@@ -472,10 +509,21 @@ export function thread(ctx, params) {
   // a test seam, the same code the sheet calls
   el._sendAttachment = sendAttachment;
 
-  list.addEventListener('click', (e) => {
+  list.addEventListener('click', async (e) => {
     const open = e.target.closest('[data-open]');
     if (open) {
       ctx.go('viewer', { url: open.dataset.open, kind: open.dataset.kind });
+      return;
+    }
+    const grp = e.target.closest('.grp');
+    if (grp && grp.dataset.id && !e.target.closest('[data-open], [data-audio]')) {
+      const page = await ctx.store.thread(peer, ctx.me.id, { limit: 60 });
+      const m = page.messages.find((x) => x.id === grp.dataset.id);
+      if (m) {
+        replyTo = m;
+        paintReply();
+        input.focus();
+      }
       return;
     }
     const audio = e.target.closest('[data-audio]');
@@ -509,6 +557,65 @@ export function thread(ctx, params) {
     });
   }
 
+  /* ---- reply -------------------------------------------------------- */
+  let replyTo = null;
+  function paintReply() {
+    const old = el.querySelector('.replybar');
+    if (old) old.remove();
+    if (!replyTo) return;
+    const bar = h(
+      '<div class="replybar"><span class="qi">reply</span>' +
+      '<span class="qt">' + esc(String(replyTo.body || mediaWord(replyTo.attachment_type)).slice(0, 90)) + '</span>' +
+      '<button class="mini x" data-act="noreply">' + icon('close').replace(/^<span[^>]*>|<\/span>$/g, '') + '</button></div>'
+    );
+    bar.querySelector('[data-act=noreply]').addEventListener('click', () => {
+      replyTo = null;
+      paintReply();
+    });
+    el.querySelector('.composer').before(bar);
+  }
+
+  /* ---- typing ------------------------------------------------------- */
+  /* one row per pair, overwritten as you type, and read back while the thread
+     is open. The dots are only shown for a row from the last six seconds, so a
+     closed tab cannot leave them stuck on. */
+  let typingSent = 0;
+  let typingTimer = null;
+  let dots = null;
+  function showDots(on) {
+    if (on && !dots) {
+      dots = h('<div class="typingdots"><i></i><i></i><i></i></div>');
+      list.appendChild(dots);
+      list.scrollTop = list.scrollHeight;
+    } else if (!on && dots) {
+      dots.remove();
+      dots = null;
+    }
+  }
+  async function pollTyping() {
+    if (document.hidden) return;
+    try {
+      const rows = await ctx.api.typingWith(ctx.me.id, peer);
+      const row = rows && rows[0];
+      const fresh = row && Date.now() - new Date(row.updated_at).getTime() < 6000;
+      showDots(!!fresh);
+    } catch (e) {}
+  }
+  const typingPoll = setInterval(pollTyping, 3500);
+  pollTyping();
+  const stopTyping = () => {
+    clearInterval(typingPoll);
+    clearTimeout(typingTimer);
+  };
+  el._onLeave = stopTyping;
+
+  function noteTyping() {
+    const now = Date.now();
+    if (now - typingSent < 2000) return;
+    typingSent = now;
+    ctx.api.setTyping(ctx.me.id, peer).catch(() => {});
+  }
+
   function refreshSend() {
     const typed = input.value.trim().length > 0;
     send.innerHTML = (typed ? icon('send') : icon('mic')).replace(/^<span[^>]*>|<\/span>$/g, '');
@@ -518,13 +625,18 @@ export function thread(ctx, params) {
   async function doSend() {
     const body = input.value.trim();
     if (!body) return;
+    const replyId = replyTo ? replyTo.id : null;
     input.value = '';
+    input.style.height = 'auto';
+    replyTo = null;
+    paintReply();
     refreshSend();
     const rec = await ctx.store.queueMessage({
       peer,
       sender: ctx.me.id,
       recipient: peer,
       body,
+      reply_to: replyId,
       created_at: new Date().toISOString(),
     });
     await render();
@@ -539,9 +651,13 @@ export function thread(ctx, params) {
   }
 
   el.querySelector('#add').addEventListener('click', openSheet);
-  input.addEventListener('input', refreshSend);
-  input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') doSend();
+  /* Enter makes a new line. Only the arrow sends, which is what the design
+     asks for and what stops a half-written message going out by accident. */
+  input.addEventListener('input', () => {
+    refreshSend();
+    noteTyping();
+    input.style.height = 'auto';
+    input.style.height = Math.min(input.scrollHeight, 132) + 'px';
   });
   send.addEventListener('click', doSend);
 
