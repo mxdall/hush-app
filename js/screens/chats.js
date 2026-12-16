@@ -287,6 +287,7 @@ export function thread(ctx, params) {
   };
   paintName();
   if (ctx.bus && ctx.bus.on) ctx.bus.on('nicks', paintName);
+  if (ctx.banner) ctx.banner.setOpenPeer(peer);
   const bg = el.querySelector('#threadbg');
 
   /* Pinned to the newest message. Pictures and voice rows arrive after the
@@ -461,7 +462,10 @@ export function thread(ctx, params) {
     if (list.scrollTop < 60) loadOlder();
   });
 
-  el.querySelector('[data-back]').addEventListener('click', () => ctx.back());
+  el.querySelector('[data-back]').addEventListener('click', () => {
+    if (ctx.banner) ctx.banner.setOpenPeer(null);
+    ctx.back();
+  });
 
   /* ---- attachments ---------------------------------------------------- */
   /* The sheet only carries what the app can actually do. Voice notes need a
