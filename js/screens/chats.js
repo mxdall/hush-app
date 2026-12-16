@@ -103,6 +103,7 @@ export function chatlist(ctx) {
       const t = a.dataset.tab;
       if (t === 'chats') return;
       if (t === 'you') return ctx.go('you');
+      if (t === 'friends') return ctx.go('friends');
       toast(t + ' comes in a later build');
     });
   });
@@ -295,11 +296,15 @@ export function thread(ctx, params) {
         '</div></div>'
     );
     el.appendChild(sheet);
-    sheet.querySelector('[data-close]').addEventListener('click', () => sheet.remove());
+    const close = () => {
+      sheet.classList.add('closing');
+      setTimeout(() => sheet.remove(), 300);
+    };
+    sheet.querySelector('[data-close]').addEventListener('click', close);
     sheet.querySelectorAll('[data-pick]').forEach((rowEl) => {
       rowEl.addEventListener('click', async () => {
         const kind = rowEl.dataset.pick;
-        sheet.remove();
+        close();
         const accept = kind === 'photo' ? 'image/*' : kind === 'video' ? 'video/*' : '*/*';
         const file = await pickFile({ accept });
         if (file) await sendAttachment(file, kind);
