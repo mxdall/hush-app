@@ -190,6 +190,15 @@ async function boot() {
      refreshed when it changes here. */
   const nicks = new Map();
   ctx.nickFor = (id) => nicks.get(id) || '';
+  /* one answer to "what is this person called here": a nickname you set wins,
+     then their own display name, then their handle, then the id */
+  ctx.nameFor = (person, fallback) => {
+    const id = person && (person.id || person.peer);
+    const nick = id ? nicks.get(id) : '';
+    if (nick) return nick;
+    if (person && (person.display_name || person.username)) return person.display_name || person.username;
+    return fallback || id || '';
+  };
   ctx.nickSet = (id, name) => {
     if (name) nicks.set(id, name);
     else nicks.delete(id);
