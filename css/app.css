@@ -1,0 +1,56 @@
+/* App shell: the route stack and the few pieces that are not part of any one
+   screen. Everything visual comes from system.css, which is the approved
+   design set. */
+html, body { height: 100%; }
+body {
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+  position: relative;
+}
+#app { position: absolute; inset: 0; }
+
+/* route stack: one screen on top, the last one sliding out under it */
+.rt { position: absolute; inset: 0; display: none; }
+.rt.on { display: block; }
+.rt.fwd { animation: rt-in 300ms cubic-bezier(.22,.61,.36,1) both; }
+.rt.back { animation: rt-back-in 300ms cubic-bezier(.22,.61,.36,1) both; }
+.rt.leave { animation: rt-out 300ms cubic-bezier(.22,.61,.36,1) both; pointer-events: none; }
+.rt.leave-back { animation: rt-back-out 300ms cubic-bezier(.22,.61,.36,1) both; pointer-events: none; }
+@keyframes rt-in { from { transform: translateX(22px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes rt-out { from { transform: none; opacity: 1; } to { transform: translateX(-14px); opacity: 0; } }
+@keyframes rt-back-in { from { transform: translateX(-22px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes rt-back-out { from { transform: none; opacity: 1; } to { transform: translateX(22px); opacity: 0; } }
+
+/* the boot splash: his mark, nothing else, until the store is open */
+#boot {
+  position: fixed; inset: 0; background: var(--bg); z-index: 90;
+  display: flex; align-items: center; justify-content: center;
+  transition: opacity 260ms cubic-bezier(.22,.61,.36,1);
+}
+#boot.gone { opacity: 0; pointer-events: none; }
+#boot .mark { width: 168px; animation: mark-in 700ms cubic-bezier(.22,.61,.36,1) both; }
+@keyframes mark-in { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
+
+.toast {
+  position: fixed; left: 50%; bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%) translateY(8px);
+  background: var(--tx); color: var(--inv);
+  font-size: 12px; letter-spacing: .04em; padding: 10px 15px; border-radius: 2px;
+  z-index: 95; opacity: 0; pointer-events: none;
+  transition: opacity 160ms, transform 160ms;
+}
+.toast.on { opacity: 1; transform: translateX(-50%); }
+
+/* one line of plain text under a field, for errors and hints */
+.amsg { font-size: 12.5px; color: var(--tx2); min-height: 18px; letter-spacing: .01em; }
+.amsg.bad { color: var(--tx); }
+
+@media (prefers-reduced-motion: reduce) {
+  .rt.fwd, .rt.back, .rt.leave, .rt.leave-back, #boot .mark { animation-duration: 1ms; }
+}
+
+/* the send state sits beside the time, quiet until it matters */
+.stamp .tick { margin-left: 6px; letter-spacing: .04em; }
+.stamp .tick.bad { color: var(--tx); }
