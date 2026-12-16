@@ -5,6 +5,7 @@
 import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js';
 import { mountStories } from './stories.js';
 import { compressImage, pickFile, stamp as tick } from '../image.js';
+import * as wallpapers from '../wallpapers.js';
 
 
 function row(chat, profile, name) {
@@ -246,9 +247,10 @@ export function thread(ctx, params) {
       '<header class="chat"><span class="icon" data-back="1">' + icon('back') + '</span>' +
       avatar(params.profile || { username: peerName }) +
       '<span class="who"><span class="nm">' + esc(peerName) + '</span></span>' +
-      '<span class="acts"><span class="icon">' + icon('call') + '</span><span class="icon">' + icon('video') + '</span></span>' +
+      '<span class="acts"><span class="icon">' + icon('call') + '</span><span class="icon">' + icon('video') + '</span>' +
+      '<span class="icon" data-act="wall">' + icon('theme') + '</span></span>' +
       '</header>' +
-      '<div class="threadwrap"><div class="thread" id="thread"></div></div>' +
+      '<div class="threadwrap"><div class="threadbg" id="threadbg"></div><div class="thread" id="thread"></div></div>' +
       '<div class="composer"><div class="add" id="add">' + icon('plus').replace(/^<span[^>]*>|<\/span>$/g, '') + '</div>' +
       '<input class="field" id="text" placeholder="message" autocomplete="off">' +
       '<div class="ctl" id="send">' + icon('mic').replace(/^<span[^>]*>|<\/span>$/g, '') + '</div></div>' +
@@ -258,6 +260,65 @@ export function thread(ctx, params) {
   const list = el.querySelector('#thread');
   const input = el.querySelector('#text');
   const send = el.querySelector('#send');
+  const bg = el.querySelector('#threadbg');
+
+  /* the wallpaper: painted from the device copy at once, then corrected from
+     the account, so a chat opens in the right background with no flash */
+  let wall = wallpapers.localGet(peer);
+  function paintWall(value) {
+    wall = value;
+    const css = wallpapers.css(value);
+    bg.style.background = css === 'none' ? 'none' : css;
+    bg.classList.toggle('on', css !== 'none');
+  }
+  paintWall(wall);
+  wallpapers.load(ctx, peer).then((v) => { if (v !== wall) paintWall(v); }).catch(() => {});
+
+  function wallSheet() {
+    const old = document.querySelector('.sheetwrap');
+    if (old) old.remove();
+    const sheet = h(
+      '<div class="sheetwrap"><div class="sheet wallsheet">' +
+        '<div class="whead">chat background</div>' +
+        '<div class="wallgrid">' +
+        wallpapers.PRESETS.map((w) =>
+          '<button class="wsw' + (w.id === wall ? ' on' : '') + '" data-wall="' + w.id + '">' +
+          '<span class="wchip" style="background:' + (w.css === 'none' ? 'transparent' : w.css) + '"></span>' +
+          '<span class="wlbl">' + w.label + '</span></button>'
+        ).join('') +
+        '</div>' +
+        '<div class="srow" data-wall="photo"><span class="i">' + icon('plus').replace(/^<span[^>]*>|<\/span>$/g, '') + '</span><span>use your own photo</span></div>' +
+        '</div></div>'
+    );
+    document.body.appendChild(sheet);
+    const close = () => sheet.remove();
+    sheet.addEventListener('click', async (ev) => {
+      if (ev.target === sheet) return close();
+      const b = ev.target.closest('[data-wall]');
+      if (!b) return;
+      const id = b.dataset.wall;
+      if (id === 'photo') {
+        const file = await pickFile({ accept: 'image/*' });
+        if (!file) return;
+        toast('sending your photo up');
+        try {
+          const blob = await compressImage(file, { max: 1600, quality: 0.8 });
+          const url = await ctx.api.upload(blob, 'wallpaper/' + ctx.me.id + '/' + Date.now() + '.jpg');
+          await wallpapers.save(ctx, peer, 'photo:' + url);
+          paintWall('photo:' + url);
+          close();
+        } catch (e) {
+          toast(e.status === 0 ? 'no connection. try again when you are back.' : e.message || 'that did not upload');
+        }
+        return;
+      }
+      await wallpapers.save(ctx, peer, id);
+      paintWall(id);
+      sheet.querySelectorAll('.wsw').forEach((n) => n.classList.toggle('on', n.dataset.wall === id));
+      close();
+    });
+  }
+  el.querySelector('[data-act=wall]').addEventListener('click', wallSheet);
   let hasMore = false;
   let loading = false;
 
