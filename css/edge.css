@@ -414,3 +414,26 @@ body[data-tabbar="on"] .toast { bottom: calc(var(--tabbar-h) + 14px); }
 .wallgrid .wsw.on .wchip { box-shadow: inset 0 0 0 2px var(--acc), 0 0 0 1px var(--acc-line); }
 .wallgrid .wlbl { font-size: 9px; letter-spacing: .08em; color: var(--tx3); text-align: left; }
 .wallgrid .wsw.on .wlbl { color: var(--acc); }
+
+/* ---- profile extras: a colour, a ring, pronouns, mood ------------------- */
+.psub { font-size: 12.5px; color: var(--tx2); margin-top: 6px; text-align: center; letter-spacing: .01em; }
+#avwrap.ringed .avbig { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--ring); }
+#avwrap.ringed.gradient .avbig {
+  box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--ring), 0 0 18px 2px var(--ring);
+}
+.pickrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 2px; }
+.pickrow .plbl { font-size: 11px; letter-spacing: .1em; color: var(--tx2); text-transform: lowercase; }
+.swatches { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.swatches .sw { width: 24px; height: 24px; border-radius: 50%; border: 1px solid rgba(255,255,255,.18); padding: 0; cursor: pointer; }
+.swatches .sw.on { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px var(--acc); }
+.ringpick { display: flex; gap: 6px; }
+.ringpick .rbtn { font: inherit; font-size: 10px; letter-spacing: .08em; color: var(--tx2);
+  background: transparent; border: 1px solid var(--line2); border-radius: 999px; padding: 6px 10px; cursor: pointer; }
+.ringpick .rbtn.on { color: var(--acc); border-color: var(--acc-line); background: var(--acc-soft); }
+
+/* ---- the nickname sheet -------------------------------------------------- */
+.nicksheet .whead { padding: 16px 20px 4px; font-size: var(--t-cap); letter-spacing: .1em; color: var(--tx2); text-transform: lowercase; }
+.nicksheet .nickfld { padding: 10px 20px 14px; }
+.nicksheet .nickfld input { width: 100%; height: 44px; border-radius: 12px; border: 1px solid var(--line2);
+  background: var(--surface); color: var(--tx); font: inherit; font-size: 15px; padding: 0 14px; outline: none; }
+.nicksheet .nickfld input:focus { border-color: var(--acc-line); }
