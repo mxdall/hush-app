@@ -14,6 +14,7 @@ import * as feedScreens from './screens/feed.js';
 import * as storyScreens from './screens/stories.js';
 import { toast, tabbar, icon } from './ui.js';
 import * as theme from './theme.js';
+import { createBanner } from './banner.js';
 
 /* The Android wrapper reads this exact key and expects { access_token,
    refresh_token, expires_at, user } as JSON, re-reading it every fifteen
@@ -228,6 +229,14 @@ async function boot() {
     } catch (e) {}
   }
   ctx.reloadNicknames = loadNicknames;
+
+  /* the in-app banner: a message that arrives while he is somewhere else */
+  const banner = createBanner(ctx);
+  banner.setRouter(router);
+  ctx.banner = banner;
+  events.on('sync', (res) => {
+    if (res && res.added > 0) banner.maybe();
+  });
 
   ctx.router = router;
   ctx.startSync = startSync;
