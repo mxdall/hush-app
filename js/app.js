@@ -74,6 +74,7 @@ async function boot() {
     thread: (p) => chatScreens.thread(ctx, p),
     you: () => profileScreens.profile(ctx),
     edit: () => profileScreens.edit(ctx),
+    viewer: (p) => chatScreens.viewer(ctx, p),
   };
 
   const router = createRouter(app, routes, {
