@@ -3,8 +3,8 @@
    design put them except the one screen title, which gets presence. */
 
 :root {
-  --font-read: 'Satoshi', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
-  --font-display: 'Space Grotesk', 'Satoshi', -apple-system, Arial, sans-serif;
+  --font-read: 'Satoshi', sans-serif;
+  --font-display: 'Space Grotesk', 'Satoshi', sans-serif;
 }
 
 body { font-family: var(--font-read); }
