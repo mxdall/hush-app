@@ -15,6 +15,7 @@ import * as storyScreens from './screens/stories.js';
 import { toast, tabbar, icon } from './ui.js';
 import * as theme from './theme.js';
 import { createBanner } from './banner.js';
+import * as groupScreens from './screens/groups.js';
 
 /* The Android wrapper reads this exact key and expects { access_token,
    refresh_token, expires_at, user } as JSON, re-reading it every fifteen
@@ -91,6 +92,8 @@ async function boot() {
     you: () => profileScreens.profile(ctx),
     edit: () => profileScreens.edit(ctx),
     viewer: (p) => chatScreens.viewer(ctx, p),
+    newgroup: () => groupScreens.newgroup(ctx),
+    groupinfo: (p) => groupScreens.groupinfo(ctx, p),
     friends: () => peopleScreens.friends(ctx),
     search: () => peopleScreens.search(ctx),
     settings: () => settingsScreens.settings(ctx),
