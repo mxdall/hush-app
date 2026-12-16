@@ -18,11 +18,63 @@ export function person(ctx, params) {
       '<div class="pbtns"><div class="btn" data-act="message">message</div></div></div>' +
       '<div class="pbody"><div class="sec"><div class="micro">about</div></div>' +
       '<div class="srow" id="bio-row"><span class="i">' + icon('plane').replace(/^<span[^>]*>|<\/span>$/g, '') + '</span>' +
-      '<span id="bio">nothing written here yet</span></div></div>' +
+      '<span id="bio">nothing written here yet</span></div>' +
+      '<div class="srow" data-act="nick"><span class="i">' + icon('theme').replace(/^<span[^>]*>|<\/span>$/g, '') + '</span>' +
+      '<span>nickname</span><span class="val" id="nickval">none</span>' +
+      '<span class="chev">' + icon('chev').replace(/^<span[^>]*>|<\/span>$/g, '') + '</span></div>' +
+      '</div>' +
       '</section>'
   );
 
   el.querySelector('[data-back]').addEventListener('click', () => ctx.back());
+
+  /* a nickname is yours to set: it never changes what they are called on their
+     own account, only what you see here and in your chat list */
+  function paintNick() {
+    const current = (ctx.nickFor && ctx.nickFor(peer)) || '';
+    const val = el.querySelector('#nickval');
+    if (val) val.textContent = current || 'none';
+    const nm = el.querySelector('#name');
+    if (nm) nm.dataset.nick = current;
+  }
+  paintNick();
+  el.querySelector('[data-act=nick]').addEventListener('click', () => {
+    const old = document.querySelector('.sheetwrap');
+    if (old) old.remove();
+    const current = (ctx.nickFor && ctx.nickFor(peer)) || '';
+    const sheet = h(
+      '<div class="sheetwrap"><div class="sheet nicksheet">' +
+      '<div class="whead">nickname</div>' +
+      '<div class="nickfld"><input id="nickin" placeholder="what you call them" value="' + esc(current) + '"></div>' +
+      '<div class="srow" data-nick="save"><span>save</span></div>' +
+      '<div class="srow" data-nick="clear"><span>remove nickname</span></div>' +
+      '</div></div>'
+    );
+    document.body.appendChild(sheet);
+    const input = sheet.querySelector('#nickin');
+    setTimeout(() => input.focus(), 40);
+    sheet.addEventListener('click', async (ev) => {
+      if (ev.target === sheet) return sheet.remove();
+      const b = ev.target.closest('[data-nick]');
+      if (!b) return;
+      const what = b.dataset.nick;
+      const value = what === 'clear' ? '' : input.value.trim();
+      try {
+        await ctx.api.setNickname(ctx.me.id, peer, value);
+        ctx.nickSet(peer, value);
+        paintNick();
+        const nm = el.querySelector('#name');
+        if (nm) {
+          const row = { username: peer };
+          nm.textContent = value || nm.dataset.real || nm.textContent;
+        }
+        toast(value ? 'saved' : 'nickname removed');
+        sheet.remove();
+      } catch (e) {
+        toast(e.status === 0 ? 'no connection. try again when you are back.' : e.message || 'could not save');
+      }
+    });
+  });
   el.querySelector('[data-act=message]').addEventListener('click', () =>
     ctx.go('thread', { peer, name: el.querySelector('#name').textContent })
   );
@@ -37,7 +89,9 @@ export function person(ctx, params) {
     }
     if (!row) return;
     const name = row.display_name || row.username || peer;
-    el.querySelector('#name').textContent = name;
+    const nick = (ctx.nickFor && ctx.nickFor(peer)) || '';
+    el.querySelector('#name').textContent = nick || name;
+    el.querySelector('#name').dataset.real = name;
     el.querySelector('#avwrap').innerHTML = avatar(row, { big: true });
     if (row.banner_url) {
       const banner = el.querySelector('#banner');
