@@ -11,6 +11,7 @@ import * as settingsScreens from './screens/settings.js';
 import * as personScreens from './screens/person.js';
 import * as firstRun from './screens/firstrun.js';
 import * as feedScreens from './screens/feed.js';
+import * as storyScreens from './screens/stories.js';
 import { toast, tabbar, icon } from './ui.js';
 
 /* The Android wrapper reads this exact key and expects { access_token,
@@ -95,6 +96,7 @@ async function boot() {
     firstrun: () => firstRun.themeStep(ctx),
     tutorial: () => firstRun.tutorial(ctx),
     feed: () => feedScreens.feed(ctx),
+    story: (p) => storyScreens.story(ctx, p),
   };
 
   /* The tab bar is built once and lives outside the router, so a navigation
