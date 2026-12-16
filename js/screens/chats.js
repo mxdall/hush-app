@@ -826,7 +826,19 @@ export function thread(ctx, params) {
       /* offline: the count clears next time the connection is there */
     }
   })();
-  const onSync = () => render({ keepScroll: true });
+  /* A message that lands while this thread is open is already being read, so
+     it is marked seen on the way in. Without this the chat list kept its old
+     count and its old preview: the thread showed the message, the list behind
+     it still said four unread. */
+  const onSync = async () => {
+    await render({ keepScroll: true });
+    try {
+      if (groupId) await ctx.store.markGroupSeen(groupId, ctx.me.id);
+      else await ctx.store.markPeerSeen(peer, ctx.me.id);
+    } catch (e) {
+      /* the count clears next time the thread opens */
+    }
+  };
   ctx.bus.on('sync', onSync);
 
   return {
