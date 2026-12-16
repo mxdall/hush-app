@@ -7,8 +7,8 @@ const VERSION = '2.0.0';
 export function settings(ctx) {
   const el = h(
     '<section class="screen">' +
-      '<header><h1>settings</h1><span class="grow"></span>' +
-      '<div class="disc" data-back="1">' + icon('close') + '</div></header>' +
+      '<header class="push"><span class="icon" data-back="1">' + icon('back') + '</span>' +
+      '<h1>settings</h1><span class="grow"></span></header>' +
       '<div class="list">' +
       '<div class="sec"><div class="micro">look</div></div>' +
       '<div class="srow" data-act="theme"><span class="i">' + icon('theme').replace(/^<span[^>]*>|<\/span>$/g, '') + '</span>' +
