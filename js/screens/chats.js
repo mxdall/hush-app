@@ -5,25 +5,6 @@
 import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js';
 import { compressImage, pickFile, stamp as tick } from '../image.js';
 
-function tabs(active) {
-  const items = [
-    ['chats', 'chats'],
-    ['videos', 'feed'],
-    ['friends', 'friends'],
-    ['you', 'you'],
-  ];
-  return (
-    '<nav>' +
-    items
-      .map(
-        ([ic, label]) =>
-          '<a class="' + (label === active ? 'on' : '') + '" data-tab="' + label + '">' +
-          icon(ic) + '<span>' + label + '</span></a>'
-      )
-      .join('') +
-    '</nav>'
-  );
-}
 
 function row(chat, profile, name) {
   const last = chat.last || {};
@@ -51,7 +32,6 @@ export function chatlist(ctx) {
       '<div class="disc" data-act="search">' + icon('search') + '</div>' +
       '<div class="me" data-act="you">' + esc(initial(ctx.me.name || '?')) + '</div></header>' +
       '<div class="list" id="list"><div class="empty">loading</div></div>' +
-      tabs('chats') +
       '</section>'
   );
   const list = el.querySelector('#list');
@@ -102,15 +82,6 @@ export function chatlist(ctx) {
     });
   }
 
-  el.querySelectorAll('[data-tab]').forEach((a) => {
-    a.addEventListener('click', () => {
-      const t = a.dataset.tab;
-      if (t === 'chats') return;
-      if (t === 'you') return ctx.go('you');
-      if (t === 'friends') return ctx.go('friends');
-      if (t === 'feed') return ctx.go('feed');
-    });
-  });
   el.querySelector('[data-act=search]').addEventListener('click', () => ctx.go('search'));
   el.querySelector('[data-act=you]').addEventListener('click', () => ctx.go('you'));
 
