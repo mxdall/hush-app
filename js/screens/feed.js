@@ -2,27 +2,16 @@
    live app uses. A tile shows the poster if there is one. Without a poster it
    is a plain row with the same avatar in the same column; the play disc sits
    inline with the caption there. Never a blank box. */
-import { h, icon, esc, avatar, stamp, toast, tabs } from '../ui.js';
+import { h, icon, esc, avatar, stamp, toast } from '../ui.js';
 
 export function feed(ctx) {
   const el = h(
     '<section class="screen">' +
       '<header><h1>feed</h1><span class="grow"></span></header>' +
       '<div class="list feed" id="feed"><div class="empty">loading</div></div>' +
-      tabs('feed', icon) +
       '</section>'
   );
   const list = el.querySelector('#feed');
-
-  el.querySelectorAll('[data-tab]').forEach((a) => {
-    a.addEventListener('click', () => {
-      const t = a.dataset.tab;
-      if (t === 'feed') return;
-      if (t === 'chats') return ctx.go('chats');
-      if (t === 'friends') return ctx.go('friends');
-      if (t === 'you') return ctx.go('you');
-    });
-  });
 
   (async () => {
     let rows = [];
