@@ -1,0 +1,209 @@
+/* Hush backend client. Direct REST against the existing Supabase project, so
+   there is no vendor library in the bundle and every call is one fetch.
+
+   The backend is the same project the live app uses: same URL, same
+   publishable key, same username-to-email mapping. Nothing here creates or
+   resets anything.
+*/
+
+export const SUPABASE_URL = 'https://qgdicbumwnqahjxunlma.supabase.co';
+export const SUPABASE_KEY = 'sb_publishable_NG2WJjrm8GZln2cGJtO0dA_Ik0KyUwx';
+export const EMAIL_DOMAIN = 'hush.local';
+
+export function emailFor(username) {
+  return String(username || '').trim().toLowerCase() + '@' + EMAIL_DOMAIN;
+}
+
+export class ApiError extends Error {
+  constructor(message, status, body) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status || 0;
+    this.body = body || null;
+  }
+  /* A request the server refused for a reason retrying will not fix. */
+  get permanent() {
+    return this.status >= 400 && this.status < 500 && this.status !== 408 && this.status !== 429;
+  }
+}
+
+const defaultFetch = (...args) => fetch(...args);
+
+/* A stand-in backend for tests: `?api=http://127.0.0.1:8099` points the same
+   code at a local server. Without it the app talks to the real project. */
+function baseUrl() {
+  if (typeof window === 'undefined') return SUPABASE_URL;
+  const q = new URLSearchParams(window.location.search).get('api');
+  return q || window.__HUSH_API_URL || SUPABASE_URL;
+}
+
+export function createApi({ url = baseUrl(), key = SUPABASE_KEY, fetchImpl = defaultFetch, session = null } = {}) {
+  let auth = session; // { access_token, refresh_token, expires_at, user }
+
+  async function request(path, { method = 'GET', body, headers = {}, auth: needsAuth = true, retry = true } = {}) {
+    const h = { apikey: key, ...headers };
+    if (body !== undefined) h['Content-Type'] = 'application/json';
+    if (needsAuth && auth && auth.access_token) h.Authorization = 'Bearer ' + auth.access_token;
+
+    let res;
+    try {
+      res = await fetchImpl(url + path, {
+        method,
+        headers: h,
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+    } catch (e) {
+      throw new ApiError('no connection', 0, null);
+    }
+
+    if (res.status === 401 && needsAuth && auth && auth.refresh_token && retry) {
+      await refresh();
+      return request(path, { method, body, headers, auth: needsAuth, retry: false });
+    }
+
+    const text = await res.text();
+    let data = null;
+    try {
+      data = text ? JSON.parse(text) : null;
+    } catch (e) {
+      data = text;
+    }
+    if (!res.ok) {
+      const msg = (data && (data.message || data.msg || data.error_description || data.error)) || 'request failed';
+      throw new ApiError(msg, res.status, data);
+    }
+    return data;
+  }
+
+  const api = {
+    get session() {
+      return auth;
+    },
+    setSession(s) {
+      auth = s;
+      return auth;
+    },
+
+    /* ---- auth ---------------------------------------------------------- */
+    async signIn(username, password) {
+      const data = await request('/auth/v1/token?grant_type=password', {
+        method: 'POST',
+        body: { email: emailFor(username), password },
+        auth: false,
+      });
+      auth = {
+        access_token: data.access_token,
+        refresh_token: data.refresh_token,
+        expires_at: Date.now() + (data.expires_in || 3600) * 1000,
+        user: data.user,
+      };
+      return auth;
+    },
+
+    async signUp(username, password) {
+      const data = await request('/auth/v1/signup', {
+        method: 'POST',
+        body: { email: emailFor(username), password },
+        auth: false,
+      });
+      if (data && data.access_token) {
+        auth = {
+          access_token: data.access_token,
+          refresh_token: data.refresh_token,
+          expires_at: Date.now() + (data.expires_in || 3600) * 1000,
+          user: data.user,
+        };
+      }
+      return data;
+    },
+
+    async refresh() {
+      if (!auth || !auth.refresh_token) throw new ApiError('not signed in', 401, null);
+      const data = await request('/auth/v1/token?grant_type=refresh_token', {
+        method: 'POST',
+        body: { refresh_token: auth.refresh_token },
+        auth: false,
+      });
+      auth = {
+        ...auth,
+        access_token: data.access_token,
+        refresh_token: data.refresh_token || auth.refresh_token,
+        expires_at: Date.now() + (data.expires_in || 3600) * 1000,
+        user: data.user || auth.user,
+      };
+      return auth;
+    },
+
+    async signOut() {
+      const had = auth;
+      auth = null;
+      if (had && had.access_token) {
+        try {
+          await request('/auth/v1/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + had.access_token }, auth: false });
+        } catch (e) {
+          /* signing out locally is enough if the network is gone */
+        }
+      }
+      return true;
+    },
+
+    /* ---- tables -------------------------------------------------------- */
+    select(table, query) {
+      return request('/rest/v1/' + table + '?' + query);
+    },
+    insert(table, row, { returning = true } = {}) {
+      return request('/rest/v1/' + table, {
+        method: 'POST',
+        body: row,
+        headers: { Prefer: returning ? 'return=representation' : 'return=minimal' },
+      });
+    },
+    update(table, query, patch) {
+      return request('/rest/v1/' + table + '?' + query, {
+        method: 'PATCH',
+        body: patch,
+        headers: { Prefer: 'return=representation' },
+      });
+    },
+
+    /* ---- messages ------------------------------------------------------ */
+    async messagesFor(userId, { limit = 200 } = {}) {
+      const q =
+        'select=*&or=(sender.eq.' + encodeURIComponent(userId) +
+        ',recipient.eq.' + encodeURIComponent(userId) + ')&order=created_at.desc&limit=' + limit;
+      return api.select('messages', q);
+    },
+
+    async threadWith(userId, peerId, { before = null, limit = 30 } = {}) {
+      const pair =
+        'or=(and(sender.eq.' + encodeURIComponent(userId) + ',recipient.eq.' + encodeURIComponent(peerId) +
+        '),and(sender.eq.' + encodeURIComponent(peerId) + ',recipient.eq.' + encodeURIComponent(userId) + '))';
+      const q = 'select=*&' + pair + (before ? '&created_at=lt.' + encodeURIComponent(before) : '') +
+        '&order=created_at.desc&limit=' + limit;
+      const rows = await api.select('messages', q);
+      return (rows || []).reverse();
+    },
+
+    /* The reset runs on the project's reset-password function: it checks the
+       recovery code and sets the new password server side. */
+    resetPassword(username, code, password) {
+      return request('/functions/v1/reset-password', {
+        method: 'POST',
+        body: { username: String(username).trim().toLowerCase(), code: String(code).trim().toUpperCase(), password },
+        auth: false,
+      });
+    },
+
+    sendMessage(row) {
+      return api.insert('messages', row).then((rows) => (Array.isArray(rows) ? rows[0] : rows));
+    },
+
+    async profiles(ids) {
+      if (!ids.length) return [];
+      const q = 'select=*&id=in.(' + ids.map(encodeURIComponent).join(',') + ')';
+      return api.select('profiles', q);
+    },
+  };
+
+  return api;
+}
