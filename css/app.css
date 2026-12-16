@@ -77,13 +77,36 @@ body {
 .viewer.bad .vmsg { display: block; }
 
 /* avatars: the real picture fills the same disc the initial used */
-.av.has-img, .avbig.has-img, .me.has-img { overflow: hidden; padding: 0; }
-.me.has-img img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; }
+/* A picture inside an avatar is clipped to the disc and can never change the
+   layout, whatever its aspect ratio: the box is fixed and the image is
+   absolutely positioned inside it. This was the bug that let a portrait photo
+   paint over the whole chat list. */
+.av, .avbig, .me { position: relative; overflow: hidden; flex: none; }
+/* explicit sizes, so a picture can never be sized by the image itself */
+.av { width: 44px; height: 44px; border-radius: 50%; }
+.avbig { width: 96px; height: 96px; border-radius: 50%; }
+.me { width: 30px; height: 30px; border-radius: 50%; }
+.av.has-img, .avbig.has-img, .me.has-img { padding: 0; }
+.av.has-img img, .avbig.has-img img, .me.has-img img {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; display: block;
+}
 .av.has-img img, .avbig.has-img img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; }
 .row-av { flex: none; }
 
 /* the banner sits behind the top of the profile, hairline under it */
-.pbanner { position: absolute; left: 0; right: 0; top: 0; height: 148px; background: var(--surface); opacity: 0; }
-.pbanner.has { opacity: 1; background-size: cover; background-position: center; }
-.pbanner.has::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.25), var(--bg) 92%); }
+/* The banner is a fixed strip, clipped to its own box. A tall, wide or tiny
+   upload cannot change the layout because the height is hard and the overflow
+   is hidden. */
+.pbanner {
+  position: absolute; left: 0; right: 0; top: 0; height: 148px;
+  overflow: hidden; background: var(--surface); opacity: 0;
+  background-size: cover; background-position: center;
+  border-radius: 0 0 18px 18px;
+}
+.pbanner.has { opacity: 1; }
+.pbanner.has::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(0,0,0,.35), var(--bg) 96%);
+}
 .phead { position: relative; z-index: 1; }
