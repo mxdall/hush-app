@@ -3,6 +3,7 @@
    Sending is optimistic: the message appears at once as pending, the queue
    takes it out, and the row swaps to sent when the server answers. */
 import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js';
+import { mountStories } from './stories.js';
 import { compressImage, pickFile, stamp as tick } from '../image.js';
 
 
@@ -86,6 +87,7 @@ export function chatlist(ctx) {
   el.querySelector('[data-act=you]').addEventListener('click', () => ctx.go('you'));
 
   render();
+  mountStories(ctx, el);
   (async () => {
     try {
       const rows = await ctx.api.profile(ctx.me.id);
