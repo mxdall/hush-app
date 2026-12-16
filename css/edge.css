@@ -119,3 +119,24 @@ header::after {
   .grp.fresh { animation: none; }
   .thread { scroll-behavior: auto; }
 }
+
+/* the plus that opens the attach sheet: same 34px as the send disc, outlined
+   so the filled disc stays the one primary control */
+.composer .add {
+  width: 34px; height: 34px; flex: none; border-radius: 50%;
+  border: 1px solid var(--line2); color: var(--tx2);
+  display: flex; align-items: center; justify-content: center;
+  transition: transform 180ms cubic-bezier(.22,.61,.36,1);
+}
+.composer .add:active { transform: scale(0.92); }
+.composer .add svg { width: 16px; height: 16px; }
+
+/* the sheet arrives on the same curve as everything else */
+.sheetwrap { position: absolute; inset: 0; z-index: 5; }
+.sheetwrap .scrim { position: absolute; inset: 0; background: rgba(0,0,0,.62); animation: fade 240ms cubic-bezier(.22,.61,.36,1) both; }
+.sheetwrap .sheet { animation: sheet-up 300ms cubic-bezier(.22,.61,.36,1) both; }
+@keyframes fade { from { opacity: 0 } to { opacity: 1 } }
+@keyframes sheet-up { from { transform: translateY(16px); opacity: 0 } to { transform: none; opacity: 1 } }
+@media (prefers-reduced-motion: reduce) {
+  .sheetwrap .scrim, .sheetwrap .sheet { animation: none; }
+}
