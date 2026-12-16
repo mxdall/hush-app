@@ -2,7 +2,7 @@
    Both read the device first and never wait on the network to show something.
    Sending is optimistic: the message appears at once as pending, the queue
    takes it out, and the row swaps to sent when the server answers. */
-import { h, icon, esc, stamp, dayLabel, initial, toast } from '../ui.js';
+import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js';
 
 function tabs(active) {
   const items = [
@@ -24,12 +24,15 @@ function tabs(active) {
   );
 }
 
-function row(chat, name) {
+function row(chat, profile, name) {
   const last = chat.last || {};
-  const body = last.deleted_at ? 'message deleted' : last.body || (last.attachment_type ? last.attachment_type : '');
+  const words = { image: 'photo', photo: 'photo', video: 'video', voice: 'voice note', audio: 'voice note', file: 'file' };
+  const body = last.deleted_at
+    ? 'message deleted'
+    : last.body || (last.attachment_type ? words[String(last.attachment_type).toLowerCase()] || 'attachment' : '');
   return (
     '<div class="row" data-peer="' + esc(chat.peer) + '">' +
-    '<div class="av">' + esc(initial(name)) + '</div>' +
+    avatar(profile, { cls: 'row-av' }) +
     '<div class="mid"><div class="nm">' + esc(name) + '</div>' +
     '<div class="ms">' + esc(body) + '</div></div>' +
     '<span class="right"><div class="tm">' + esc(stamp(last.created_at)) + '</div>' +
@@ -48,19 +51,21 @@ export function chatlist(ctx) {
       '</section>'
   );
   const list = el.querySelector('#list');
-  const names = new Map();
+  const people = new Map();
 
-  async function nameFor(peer) {
-    if (names.has(peer)) return names.get(peer);
-    let name = peer;
+  async function personFor(peer) {
+    if (people.has(peer)) return people.get(peer);
+    let row = { id: peer, username: peer };
     try {
       const rows = await ctx.api.profiles([peer]);
-      if (rows && rows[0]) name = rows[0].username || rows[0].display_name || rows[0].name || peer;
+      if (rows && rows[0]) row = rows[0];
     } catch (e) {
       /* offline: the id is still a fair label until the profile loads */
     }
-    names.set(peer, name);
-    return name;
+    const name = row.display_name || row.username || peer;
+    const person = { row, name };
+    people.set(peer, person);
+    return person;
   }
 
   async function render() {
@@ -72,17 +77,20 @@ export function chatlist(ctx) {
     const rows = [];
     let day = null;
     for (const c of chats) {
-      const name = await nameFor(c.peer);
+      const person = await personFor(c.peer);
       const d = dayLabel(c.last.created_at);
       if (d !== day) {
         day = d;
         rows.push('<div class="day">' + esc(d) + '</div>');
       }
-      rows.push(row(c, name));
+      rows.push(row(c, person.row, person.name));
     }
     list.innerHTML = rows.join('');
     list.querySelectorAll('.row').forEach((r) => {
-      r.addEventListener('click', () => ctx.go('thread', { peer: r.dataset.peer, name: names.get(r.dataset.peer) }));
+      r.addEventListener('click', () => {
+        const person = people.get(r.dataset.peer);
+        ctx.go('thread', { peer: r.dataset.peer, name: person ? person.name : r.dataset.peer });
+      });
     });
   }
 
@@ -98,6 +106,29 @@ export function chatlist(ctx) {
   el.querySelector('[data-act=you]').addEventListener('click', () => ctx.go('you'));
 
   render();
+  (async () => {
+    try {
+      const rows = await ctx.api.profile(ctx.me.id);
+      const me = rows && rows[0];
+      if (me && me.avatar_url) {
+        const disc = el.querySelector('.me');
+        if (disc) {
+          disc.classList.add('has-img');
+          disc.textContent = '';
+          const img = document.createElement('img');
+          img.src = me.avatar_url;
+          img.alt = '';
+          img.onerror = () => {
+            disc.classList.remove('has-img');
+            disc.textContent = initial(ctx.me.name || '?');
+          };
+          disc.appendChild(img);
+        }
+      }
+    } catch (e) {
+      /* offline: the initial stays */
+    }
+  })();
   const onSync = () => render();
   ctx.bus.on('sync', onSync);
   return {
@@ -186,7 +217,7 @@ export function thread(ctx, params) {
   const el = h(
     '<section class="screen">' +
       '<header class="chat"><span class="icon" data-back="1">' + icon('back') + '</span>' +
-      '<span class="av">' + esc(initial(peerName)) + '</span>' +
+      avatar(params.profile || { username: peerName }) +
       '<span class="who"><span class="nm">' + esc(peerName) + '</span></span>' +
       '<span class="acts"><span class="icon">' + icon('call') + '</span><span class="icon">' + icon('video') + '</span></span>' +
       '</header>' +
@@ -316,6 +347,18 @@ export function thread(ctx, params) {
   send.addEventListener('click', doSend);
 
   render();
+  /* the header shows the real picture as soon as the profile is here */
+  (async () => {
+    try {
+      const rows = await ctx.api.profiles([peer]);
+      if (rows && rows[0]) {
+        const head = el.querySelector('header.chat .av, header.chat .avbig');
+        if (head) head.outerHTML = avatar(rows[0]);
+      }
+    } catch (e) {
+      /* offline: the initial stays, which is the honest empty state */
+    }
+  })();
   /* opening the thread clears the unread on both sides */
   (async () => {
     try {
