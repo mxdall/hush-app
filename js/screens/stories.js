@@ -70,7 +70,8 @@ export async function mountStories(ctx, host) {
       const person = byId.get(id) || { id, username: id };
       const mine = id === ctx.me.id;
       const allSeen = byOwner.get(id).every((s) => seenSet.has(s.id));
-      return storyRing(person, { seen: allSeen, you: mine });
+      const label = mine ? '' : (ctx.nameFor ? ctx.nameFor(person) : '');
+      return storyRing(person, { seen: allSeen, you: mine, label });
     })
     .join('');
   /* the strip sits between the header rule and the list, never above the title */
@@ -167,7 +168,7 @@ export function story(ctx, params) {
       const rows = await ctx.api.profiles([owner]);
       const person = (rows && rows[0]) || { id: owner, username: owner };
       who.innerHTML = avatar(person, { cls: 'story-av sm' }) +
-        '<span class="nm">' + esc(person.display_name || person.username || owner) + '</span>';
+        '<span class="nm">' + esc((ctx.nameFor && ctx.nameFor(person, owner)) || person.username || owner) + '</span>';
     } catch (e) {
       who.textContent = owner;
     }
