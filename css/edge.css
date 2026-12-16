@@ -233,3 +233,83 @@ header.push .icon { width: 34px; height: 34px; display: flex; align-items: cente
 .tile .tmeta { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
 .tile .tmeta .mid { flex: 1; min-width: 0; }
 .tile .tmeta .tm { font-size: 10px; color: var(--tx3); }
+
+/* ---- accent, the one colour -------------------------------------------- */
+/* Cool cyan, picked from the two candidates: it holds on black at badge size
+   and reads as tech rather than as a messaging app. Used only where something
+   is live: the selected tab, an unread count, the send disc, a link, and the
+   edge of his own bubble. */
+:root {
+  --acc: #4cd6ff;
+  --acc-ink: #04161c;
+  --acc-line: rgba(76, 214, 255, .55);
+  --acc-soft: rgba(76, 214, 255, .14);
+}
+body[data-mode="light"] {
+  --acc: #0a6e92;
+  --acc-ink: #fff;
+  --acc-line: rgba(10, 110, 146, .45);
+  --acc-soft: rgba(10, 110, 146, .10);
+  --acc-glow: 0 0 14px rgba(10, 110, 146, .18);
+}
+
+/* depth belongs to things that genuinely rise above the page: the attach
+   sheet and overlays. List rows sit straight on the black and are separated by
+   the hairline only. */
+:root { --surface: #0e1013; --raise: #171a1e; }
+.list .row, .composer .field { background: transparent; }
+
+/* the palette: a fixed, small set, each colour with one job */
+:root {
+  --acc-2: #8b5cf6;
+  --acc-grad: linear-gradient(135deg, #4cd6ff 0%, #8b5cf6 100%);
+  --acc-glow: 0 0 16px rgba(76, 214, 255, .28);
+}
+/* a pictureless avatar carries its own tone; the letter always reads */
+.av.tone, .avbig.tone, .me.tone { background: var(--tone); color: var(--tone-ink); font-weight: 500; }
+
+/* the accent, and only the accent */
+nav a.on { color: var(--acc); }
+nav a.on svg { stroke: var(--acc); }
+.badge { background: var(--acc); color: var(--acc-ink); }
+.ctl { background: var(--acc-grad); color: #0b1020; }
+.bub.out { box-shadow: 0 0 0 1px var(--acc-line); }
+a.lnk, .lnk { color: var(--acc); }
+
+/* ---- the tab bar: one persistent element, and a pill that travels ------- */
+/* The bar lives outside the router so it is never rebuilt, which is what lets
+   the pill slide instead of snapping. Only transform animates. */
+:root { --tabbar-h: calc(72px + env(safe-area-inset-bottom, 0px)); }
+.tabbar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+  display: flex; align-items: stretch;
+  background: var(--bg);
+  border-top: 1px solid var(--hair);
+  padding: 6px 0 calc(18px + env(safe-area-inset-bottom, 0px));
+}
+.tabbar[hidden] { display: none; }
+.tabbar a {
+  position: relative; z-index: 1;
+  flex: 1 1 0; min-width: 0;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding-top: 6px;
+  color: var(--tx3); font-size: var(--t-cap); letter-spacing: .1em;
+  text-decoration: none;
+  transition: color 300ms cubic-bezier(.22,.61,.36,1);
+}
+.tabbar a svg { width: 20px; height: 20px; }
+.tabbar a.on { color: var(--acc); }
+.tabbar a.on svg { stroke: var(--acc); }
+.tabpill {
+  position: absolute; top: 4px; left: 0; height: 56px; width: 0;
+  border-radius: 28px;
+  background: var(--acc-soft);
+  box-shadow: inset 0 0 0 1px var(--acc-line), var(--acc-glow);
+  opacity: 0;
+  transform: translateX(0);
+  transition: transform 300ms cubic-bezier(.22,.61,.36,1), opacity 180ms linear;
+  will-change: transform;
+  pointer-events: none;
+}
+body[data-tabbar="on"] #app { bottom: var(--tabbar-h); }
+body[data-tabbar="on"] .toast { bottom: calc(var(--tabbar-h) + 14px); }
