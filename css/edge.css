@@ -437,3 +437,19 @@ body[data-tabbar="on"] .toast { bottom: calc(var(--tabbar-h) + 14px); }
 .nicksheet .nickfld input { width: 100%; height: 44px; border-radius: 12px; border: 1px solid var(--line2);
   background: var(--surface); color: var(--tx); font: inherit; font-size: 15px; padding: 0 14px; outline: none; }
 .nicksheet .nickfld input:focus { border-color: var(--acc-line); }
+
+/* the third ring: a soft glow in the person's colour, which is what his own
+   account already carries */
+#avwrap.ringed.glow .avbig { box-shadow: 0 0 0 2px var(--bg), 0 0 22px 4px var(--ring); }
+
+/* The wallpaper runs the full height of the thread screen, including behind
+   the composer: the composer is a blurred pane over it, not a bar dropped on
+   top. With no wallpaper the composer sits on the page colour as before. */
+.screen { position: relative; }
+.screen > .threadbg { position: absolute; inset: 0; z-index: 0; }
+.screen.wallon .composer {
+  background: transparent;
+  -webkit-backdrop-filter: blur(18px) saturate(120%);
+  backdrop-filter: blur(18px) saturate(120%);
+  box-shadow: inset 0 1px 0 var(--hair);
+}
