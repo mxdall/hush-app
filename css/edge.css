@@ -83,10 +83,9 @@ header::after {
 .bub { font-family: var(--font-read); }
 
 /* a clipped corner instead of a fully round sheet */
-.sheet {
-  border-radius: 0;
-  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%);
-}
+/* sheets carry soft top corners, not a clipped one: on a large surface the
+   clip read as a rendering mistake rather than as geometry */
+.sheet { border-radius: 18px 18px 0 0; }
 
 /* media frames keep two soft corners and two cut ones */
 .frame.media { border-radius: 2px 14px 2px 14px; }
@@ -131,12 +130,45 @@ header::after {
 .composer .add:active { transform: scale(0.92); }
 .composer .add svg { width: 16px; height: 16px; }
 
-/* the sheet arrives on the same curve as everything else */
-.sheetwrap { position: absolute; inset: 0; z-index: 5; }
-.sheetwrap .scrim { position: absolute; inset: 0; background: rgba(0,0,0,.62); animation: fade 240ms cubic-bezier(.22,.61,.36,1) both; }
-.sheetwrap .sheet { animation: sheet-up 300ms cubic-bezier(.22,.61,.36,1) both; }
-@keyframes fade { from { opacity: 0 } to { opacity: 1 } }
-@keyframes sheet-up { from { transform: translateY(16px); opacity: 0 } to { transform: none; opacity: 1 } }
-@media (prefers-reduced-motion: reduce) {
-  .sheetwrap .scrim, .sheetwrap .sheet { animation: none; }
+/* A bottom sheet that behaves like one: it is out of the flow entirely, so
+   opening it cannot move the thread or the composer, it rises from below the
+   bottom edge on the same 300ms curve, and it goes back down on dismiss. */
+.sheetwrap { position: absolute; inset: 0; z-index: 5; pointer-events: auto; }
+.sheetwrap .scrim {
+  position: absolute; inset: 0; background: rgba(0,0,0,.62);
+  animation: fade 240ms cubic-bezier(.22,.61,.36,1) both;
 }
+.sheetwrap .sheet {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  background: var(--raise);
+  border-top: 1px solid var(--line2);
+  border-radius: 18px 18px 0 0;
+  padding: 4px 0 calc(14px + env(safe-area-inset-bottom, 0px));
+  animation: sheet-up 300ms cubic-bezier(.22,.61,.36,1) both;
+  will-change: transform;
+}
+.sheetwrap .sheet .srow {
+  height: 48px; display: flex; align-items: center; gap: 14px;
+  padding: 0 20px; border-top: 1px solid var(--hair);
+  font-size: 14.5px; color: var(--tx);
+}
+.sheetwrap .sheet .srow:first-of-type { border-top: 0; }
+.sheetwrap .sheet .srow .i { width: 20px; color: var(--tx2); display: flex; }
+.sheetwrap .sheet .srow:active { background: var(--fill); }
+.sheetwrap.closing .sheet { animation: sheet-down 260ms cubic-bezier(.22,.61,.36,1) both; }
+.sheetwrap.closing .scrim { animation: fade-out 240ms cubic-bezier(.22,.61,.36,1) both; }
+@keyframes fade { from { opacity: 0 } to { opacity: 1 } }
+@keyframes fade-out { from { opacity: 1 } to { opacity: 0 } }
+@keyframes sheet-up { from { transform: translateY(100%) } to { transform: translateY(0) } }
+@keyframes sheet-down { from { transform: translateY(0) } to { transform: translateY(100%) } }
+@media (prefers-reduced-motion: reduce) {
+  .sheetwrap .scrim, .sheetwrap .sheet, .sheetwrap.closing .sheet, .sheetwrap.closing .scrim { animation-duration: 1ms; }
+}
+
+/* Solid ground. The header owns its own background and full width, the list
+   sits below it, and no row can ever land on an image. */
+.screen { background: var(--bg); }
+header { position: relative; z-index: 2; background: var(--bg); }
+header h1 { background: transparent; }
+.list { background: var(--bg); position: relative; z-index: 1; }
+.pbody { position: relative; z-index: 1; background: var(--bg); }
