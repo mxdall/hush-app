@@ -8,6 +8,10 @@ import * as chatScreens from './screens/chats.js';
 import * as profileScreens from './screens/profile.js';
 import { toast } from './ui.js';
 
+/* The Android wrapper reads this exact key and expects { access_token,
+   refresh_token, expires_at, user } as JSON, re-reading it every fifteen
+   seconds so a rotated token reaches its notification watcher. Renaming the
+   key or changing that shape kills notifications with no error. */
 const SESSION_KEY = 'hush-session-v2';
 const THEME_KEY = 'hush-theme';
 
@@ -71,6 +75,8 @@ async function boot() {
     signup: () => authScreens.signup(ctx),
     forgot: () => authScreens.forgot(ctx),
     chats: () => chatScreens.chatlist(ctx),
+    /* the route is named "thread" on purpose: the Android wrapper watches for
+       this name to know which chat is open and stay quiet about it */
     thread: (p) => chatScreens.thread(ctx, p),
     you: () => profileScreens.profile(ctx),
     edit: () => profileScreens.edit(ctx),
