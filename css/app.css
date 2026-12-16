@@ -58,7 +58,16 @@ body {
 /* media inside a bubble: the frame is the design's, the sizing is here */
 .bub .frame.media { width: 232px; height: 174px; border-radius: 14px; overflow: hidden; position: relative; }
 .bub .frame.media img, .bub .frame.media video { width: 100%; height: 100%; object-fit: cover; display: block; }
-.bub .frame.media.failed::after { content: "could not load"; font-size: 11px; color: var(--tx3); letter-spacing: .06em; }
+.bub .frame.media.failed { width: auto; height: auto; padding: 10px 12px; }
+.bub .frame.media.failed::after { content: "photo could not load"; font-size: 12px; color: var(--tx3); letter-spacing: .02em; }
+
+/* a video is a compact row with its play disc, not a large empty frame */
+.bub .vidrow { display: flex; align-items: center; gap: 12px; min-width: 150px; }
+.bub .vidrow .play { width: 30px; height: 30px; border-radius: 50%; border: 1px solid currentColor; opacity: .9;
+  display: flex; align-items: center; justify-content: center; flex: none; }
+.bub .vidrow .play svg { width: 22px; height: 22px; }
+.bub .vidrow .vl { font-size: 13.5px; letter-spacing: .02em; }
+.bub .vidrow .dur { font-size: 11px; opacity: .6; margin-left: auto; }
 .bub .frame.media .play { position: absolute; }
 .bub .cap { margin-top: 8px; }
 .bub .voice { min-width: 180px; }
