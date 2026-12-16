@@ -37,7 +37,7 @@ export function feed(ctx) {
     list.innerHTML = rows
       .map((v) => {
         const owner = byId.get(v.owner) || { id: v.owner, username: v.owner };
-        const name = owner.display_name || owner.username || v.owner;
+        const name = (ctx.nameFor && ctx.nameFor(owner, v.owner)) || v.owner;
         const poster = v.poster_url
           ? '<div class="frame media"><img loading="lazy" src="' + esc(v.poster_url) + '" alt="">' +
             '<span class="vplay"><span class="play">' + icon('play') + '</span></span></div>'
