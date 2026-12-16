@@ -1,0 +1,69 @@
+/* Routes: one screen at a time, sliding the way the design does.
+   Every screen is a full-height .screen; the stack keeps back working and the
+   animation is the same 300ms curve everywhere. */
+const DUR = 300;
+
+export function createRouter(root, routes, { onChange } = {}) {
+  const stack = [];
+
+  function screenFor(name, params) {
+    const route = routes[name];
+    if (!route) throw new Error('no route ' + name);
+    const built = route(params || {});
+    const wrap = document.createElement('div');
+    wrap.className = 'rt';
+    wrap.dataset.route = name;
+    wrap.appendChild(built.el);
+    return { wrap, built };
+  }
+
+  function mount(name, params, dir) {
+    const { wrap, built } = screenFor(name, params);
+    const prev = root.querySelector('.rt.on');
+    wrap.classList.add('on', dir === 'back' ? 'back' : 'fwd');
+    root.appendChild(wrap);
+    if (prev) {
+      prev.classList.remove('on');
+      prev.classList.add(dir === 'back' ? 'leave-back' : 'leave');
+      setTimeout(() => prev.remove(), DUR + 20);
+      if (stack.length && stack[stack.length - 1].built.onLeave) {
+        try {
+          stack[stack.length - 1].built.onLeave();
+        } catch (e) {}
+      }
+    }
+    if (built.onEnter) built.onEnter();
+    return { wrap, built };
+  }
+
+  const router = {
+    go(name, params = {}) {
+      const entry = mount(name, params, 'fwd');
+      stack.push({ name, params, ...entry });
+      if (onChange) onChange(name, params);
+      return entry;
+    },
+    replace(name, params = {}) {
+      stack.length = 0;
+      root.innerHTML = '';
+      return router.go(name, params);
+    },
+    back() {
+      if (stack.length < 2) return false;
+      const cur = stack.pop();
+      const target = stack.pop();
+      const { wrap, built } = mount(target.name, target.params, 'back');
+      stack.push({ name: target.name, params: target.params, wrap, built });
+      cur.wrap.remove();
+      if (onChange) onChange(target.name, target.params);
+      return true;
+    },
+    get depth() {
+      return stack.length;
+    },
+    get current() {
+      return stack.length ? stack[stack.length - 1].name : null;
+    },
+  };
+  return router;
+}
