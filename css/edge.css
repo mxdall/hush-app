@@ -213,12 +213,16 @@ header.push .icon { width: 34px; height: 34px; display: flex; align-items: cente
 .tile .vplay .play { width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(255,255,255,.55);
   background: rgba(0,0,0,.32); color: #fff; display: flex; align-items: center; justify-content: center; }
 .tile .vplay .play .icon { width: 20px; height: 20px; }
-/* no poster: the tile is a row, not a hollow frame */
+/* no poster: the tile is a row, not a hollow frame. The avatar stays in the
+   same left column as every other row; the play disc goes inline with the
+   caption. */
 .tile.bare .tmeta { margin-top: 0; padding: 11px 0; border-top: 1px solid var(--hair); }
-.tile.bare .disc { width: 36px; height: 36px; }
-.tile.bare .disc .icon { width: 15px; height: 15px; }
 .tile.bare .nm { font-size: 15px; font-weight: 500; letter-spacing: -0.005em; }
-.tile.bare .ms { font-size: 13px; color: var(--tx2); margin-top: 2px; }
+.tile.bare .ms { font-size: 13px; color: var(--tx2); margin-top: 2px; display: flex;
+  align-items: center; gap: 7px; }
+.tile.bare .pdot { width: 15px; height: 15px; border-radius: 50%; border: 1px solid var(--line2);
+  display: inline-flex; align-items: center; justify-content: center; flex: none; color: var(--tx2); }
+.tile.bare .pdot .icon { width: 8px; height: 8px; }
 
 /* the full-screen viewer closes with an X, top right, like the design it came
    from. Without an explicit box the icon collapsed to zero width. */
