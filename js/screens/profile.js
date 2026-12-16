@@ -45,7 +45,7 @@ export function profile(ctx) {
       if (t === 'you') return;
       if (t === 'chats') return ctx.go('chats');
       if (t === 'friends') return ctx.go('friends');
-      toast(t + ' comes in a later build');
+      if (t === 'feed') return ctx.go('feed');
     });
   });
   el.querySelectorAll('[data-act=edit]').forEach((b) =>
