@@ -2,7 +2,7 @@
    Friends come from the friendships table and the profiles rows behind it.
    Search runs on the device first, so it works with no connection: it looks at
    chat names and at message bodies already stored. */
-import { h, icon, esc, initial, avatar, toast, tabs } from '../ui.js';
+import { h, icon, esc, initial, avatar, toast } from '../ui.js';
 
 export function friends(ctx) {
   const el = h(
@@ -10,22 +10,10 @@ export function friends(ctx) {
       '<header><h1>friends</h1><span class="grow"></span>' +
       '<div class="disc" data-act="find">' + icon('search') + '</div></header>' +
       '<div class="list" id="flist"><div class="empty">loading</div></div>' +
-      '<nav><a data-tab="chats">' + icon('chats') + '<span>chats</span></a>' +
-      '<a data-tab="feed">' + icon('videos') + '<span>feed</span></a>' +
-      '<a class="on">' + icon('friends') + '<span>friends</span></a>' +
-      '<a data-tab="you">' + icon('you') + '<span>you</span></a></nav>' +
       '</section>'
   );
 
   const list = el.querySelector('#flist');
-  el.querySelectorAll('[data-tab]').forEach((a) => {
-    a.addEventListener('click', () => {
-      const t = a.dataset.tab;
-      if (t === 'chats') return ctx.go('chats');
-      if (t === 'you') return ctx.go('you');
-      if (t === 'feed') return ctx.go('feed');
-    });
-  });
   el.querySelector('[data-act=find]').addEventListener('click', () => ctx.go('search'));
 
   (async () => {
