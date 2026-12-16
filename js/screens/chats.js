@@ -90,11 +90,12 @@ export function chatlist(ctx) {
     a.addEventListener('click', () => {
       const t = a.dataset.tab;
       if (t === 'chats') return;
+      if (t === 'you') return ctx.go('you');
       toast(t + ' comes in a later build');
     });
   });
   el.querySelector('[data-act=search]').addEventListener('click', () => ctx.go('search'));
-  el.querySelector('[data-act=you]').addEventListener('click', () => toast('your profile comes in a later build'));
+  el.querySelector('[data-act=you]').addEventListener('click', () => ctx.go('you'));
 
   render();
   const onSync = () => render();
@@ -229,6 +230,16 @@ export function thread(ctx, params) {
   send.addEventListener('click', doSend);
 
   render();
+  /* opening the thread clears the unread on both sides */
+  (async () => {
+    try {
+      await ctx.store.markPeerSeen(peer, ctx.me.id);
+      await ctx.api.markSeen(ctx.me.id, peer);
+      ctx.bus.emit('sync');
+    } catch (e) {
+      /* offline: the count clears next time the connection is there */
+    }
+  })();
   const onSync = () => render({ keepScroll: true });
   ctx.bus.on('sync', onSync);
 
