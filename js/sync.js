@@ -5,7 +5,7 @@
    sent until the server has the row.
 */
 
-export function createSync({ store, api, me }) {
+export function createSync({ store, api, me, isBlocked }) {
   const meId = () => (typeof me === 'function' ? me() : me);
   let draining = false;
 
@@ -20,6 +20,13 @@ export function createSync({ store, api, me }) {
         const batch = await store.nextOutbox(20);
         if (!batch.length) break;
         for (const m of batch) {
+          /* a blocked person cannot be written to: the row leaves the queue
+             marked failed rather than sitting there forever */
+          if (isBlocked && isBlocked(m.recipient)) {
+            await store.markFailed(m.client_id, 'blocked');
+            failed += 1;
+            continue;
+          }
           try {
             const row = await api.sendMessage({
               sender: m.sender,
@@ -56,7 +63,9 @@ export function createSync({ store, api, me }) {
   }
 
   async function pull({ limit = 200 } = {}) {
-    const rows = await api.messagesFor(meId(), { limit });
+    const rows = (await api.messagesFor(meId(), { limit })).filter(
+      (m) => !(isBlocked && m.sender && isBlocked(m.sender))
+    );
     const added = await store.mergeServer(
       rows.map((r) => ({
         id: r.id,
