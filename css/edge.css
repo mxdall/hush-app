@@ -318,3 +318,62 @@ a.lnk, .lnk { color: var(--acc); }
 }
 body[data-tabbar="on"] #app { bottom: var(--tabbar-h); }
 body[data-tabbar="on"] .toast { bottom: calc(var(--tabbar-h) + 14px); }
+
+/* ---- stories ------------------------------------------------------------ */
+/* The strip is a row of rings: the gradient ring is the story itself, the
+   picture inside it is the person. A seen ring goes quiet. */
+.stories {
+  display: flex; gap: 14px;
+  padding: 14px var(--pad-list) 12px;
+  overflow-x: auto; overflow-y: hidden;
+  scrollbar-width: none;
+}
+.stories::-webkit-scrollbar { display: none; }
+.story {
+  flex: none; width: 62px; padding: 0; border: 0; background: none;
+  display: flex; flex-direction: column; align-items: center; gap: 7px;
+  color: inherit; font: inherit; cursor: pointer;
+}
+.story .ring {
+  width: 62px; height: 62px; border-radius: 50%; padding: 2.5px;
+  background: var(--acc-grad); display: flex;
+}
+.story.seen .ring { background: var(--line2); }
+.story .story-av { width: 57px; height: 57px; border-radius: 50%; box-shadow: 0 0 0 2px var(--bg); }
+.story .sname {
+  font-size: 10px; letter-spacing: .02em; color: var(--tx2);
+  max-width: 62px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* the viewer: black, the picture, and a bar for each story in the run */
+.storyview { background: #000; }
+.storyview .bars {
+  position: absolute; top: calc(10px + env(safe-area-inset-top, 0px));
+  left: 10px; right: 10px; display: flex; gap: 4px; z-index: 3;
+}
+.storyview .bar { flex: 1 1 0; height: 2px; background: rgba(255, 255, 255, .28); border-radius: 2px; overflow: hidden; }
+.storyview .bar::after { content: ''; display: block; height: 100%; width: 100%; background: #fff; transform: scaleX(0); transform-origin: left; }
+.storyview .bar.done::after { transform: scaleX(1); }
+.storyview .bar.now.fill::after { transition: transform 5s linear; transform: scaleX(1); }
+.storyview .shead {
+  position: absolute; top: calc(24px + env(safe-area-inset-top, 0px)); left: 8px; right: 14px;
+  display: flex; align-items: center; gap: 10px; z-index: 3;
+}
+.storyview .shead .icon { width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; color: #fff; opacity: .9; }
+.storyview .shead .icon svg { width: 18px; height: 18px; }
+.storyview .swho { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+.storyview .swho .story-av { width: 30px; height: 30px; }
+.storyview .swho .nm { font-size: 13px; font-weight: 500; color: #fff; }
+.storyview .stime { font-size: 10px; color: rgba(255, 255, 255, .55); }
+.storyview .sframe { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.storyview .sframe img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.storyview .scap {
+  position: absolute; left: 22px; right: 22px;
+  bottom: calc(34px + env(safe-area-inset-bottom, 0px));
+  font-size: 14px; color: #fff; text-align: center; z-index: 2;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, .6);
+}
+.storyview .stap { position: absolute; top: 0; bottom: 0; width: 50%; z-index: 1; }
+.storyview .stap.left { left: 0; }
+.storyview .stap.right { right: 0; }
+.storyview .sempty { margin: auto; color: var(--tx2); font-size: 13px; }
