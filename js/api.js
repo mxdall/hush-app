@@ -234,6 +234,31 @@ export function createApi({ url = baseUrl(), key = SUPABASE_KEY, fetchImpl = def
       return api.update('profiles', 'id=eq.' + encodeURIComponent(id), patch);
     },
 
+    /* blocking: the row that stops their messages reaching you */
+    blocks(me) {
+      return api.select('blocks', 'select=blocked&blocker=eq.' + encodeURIComponent(me));
+    },
+    block(me, peer) {
+      return api.insert('blocks', { blocker: me, blocked: peer });
+    },
+    unblock(me, peer) {
+      return api.remove('blocks', 'blocker=eq.' + encodeURIComponent(me) + '&blocked=eq.' + encodeURIComponent(peer));
+    },
+
+    /* friendships: request, accept, decline, remove */
+    addFriend(me, peer) {
+      return api.insert('friendships', { requester: me, addressee: peer, status: 'pending' });
+    },
+    answerFriend(id, accepted) {
+      return api.update('friendships', 'id=eq.' + encodeURIComponent(id), {
+        status: accepted ? 'accepted' : 'declined',
+        responded_at: new Date().toISOString(),
+      });
+    },
+    dropFriendship(id) {
+      return api.remove('friendships', 'id=eq.' + encodeURIComponent(id));
+    },
+
     /* what you call someone, stored on your account, not theirs */
     nicknames(owner) {
       return api.select('nicknames', 'select=peer,nickname&owner=eq.' + encodeURIComponent(owner));
