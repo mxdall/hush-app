@@ -481,11 +481,17 @@ body[data-tabbar="on"] .toast { bottom: calc(var(--tabbar-h) + 14px); }
   font-size: 12.5px; line-height: 1.35; color: var(--tx2); }
 .quote .qi { display: block; font-size: 9px; letter-spacing: .12em; color: var(--acc); text-transform: uppercase; }
 .bub.out .quote { border-left-color: currentColor; opacity: .85; }
-.typingdots { display: flex; gap: 4px; padding: 4px 0 10px 8px; }
+.typingdots { display: flex; gap: 4px; padding: 6px 0 16px 10px; align-items: center; }
+/* the thread keeps room under its last row so nothing lands under the composer */
+.threadwrap .thread { padding-bottom: 16px; }
 .typingdots i { width: 6px; height: 6px; border-radius: 50%; background: var(--tx3); animation: tdot 1.2s var(--ease) infinite; }
 .typingdots i:nth-child(2) { animation-delay: .15s; }
 .typingdots i:nth-child(3) { animation-delay: .3s; }
 @keyframes tdot { 0%, 60%, 100% { opacity: .25; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-2px); } }
 @media (prefers-reduced-motion: reduce) { .typingdots i { animation: none; opacity: .6; } }
-.replybar .mini.x { display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0; }
-.replybar .mini.x svg { width: 12px; height: 12px; }
+/* a control on a raised surface: 44px to tap, and enough contrast to read
+   against the bar and against a wallpaper behind it */
+.replybar .mini.x { display: flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; padding: 0; margin: -10px -8px -10px 0; border-radius: 50%;
+  color: var(--tx); border-color: var(--line2); background: var(--raise); }
+.replybar .mini.x svg { width: 13px; height: 13px; stroke: currentColor; }
