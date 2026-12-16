@@ -19,6 +19,10 @@ export function person(ctx, params) {
       '<div class="pbody"><div class="sec"><div class="micro">about</div></div>' +
       '<div class="srow" id="bio-row"><span class="i">' + icon('plane').replace(/^<span[^>]*>|<\/span>$/g, '') + '</span>' +
       '<span id="bio">nothing written here yet</span></div>' +
+      '<div class="srow" data-act="friend"><span class="i">' + icon('friends').replace(/^<span[^>]*>|<\/span>$/g, '') + '</span>' +
+      '<span id="friendlbl">add friend</span></div>' +
+      '<div class="srow" data-act="block"><span class="i">' + icon('lock').replace(/^<span[^>]*>|<\/span>$/g, '') + '</span>' +
+      '<span id="blocklbl">block</span></div>' +
       '<div class="srow" data-act="nick"><span class="i">' + icon('theme').replace(/^<span[^>]*>|<\/span>$/g, '') + '</span>' +
       '<span>nickname</span><span class="val" id="nickval">none</span>' +
       '<span class="chev">' + icon('chev').replace(/^<span[^>]*>|<\/span>$/g, '') + '</span></div>' +
@@ -27,6 +31,78 @@ export function person(ctx, params) {
   );
 
   el.querySelector('[data-back]').addEventListener('click', () => ctx.back());
+
+  /* friendship and blocking both live here, and both say what state they are
+     in rather than offering an action that does nothing */
+  let friendship = null;
+  function paintState() {
+    const blocked = ctx.isBlocked && ctx.isBlocked(peer);
+    const fl = el.querySelector('#friendlbl');
+    const bl = el.querySelector('#blocklbl');
+    if (bl) bl.textContent = blocked ? 'unblock' : 'block';
+    if (fl) {
+      if (blocked) fl.textContent = 'blocked';
+      else if (!friendship) fl.textContent = 'add friend';
+      else if (friendship.status === 'accepted') fl.textContent = 'remove friend';
+      else if (friendship.requester === ctx.me.id) fl.textContent = 'request sent';
+      else fl.textContent = 'accept their request';
+    }
+  }
+  (async () => {
+    try {
+      const rows = await ctx.api.friendships(ctx.me.id);
+      friendship = (rows || []).find(
+        (r) => (r.requester === peer && r.addressee === ctx.me.id) || (r.addressee === peer && r.requester === ctx.me.id)
+      ) || null;
+    } catch (e) {}
+    paintState();
+  })();
+  paintState();
+
+  el.querySelector('[data-act=friend]').addEventListener('click', async () => {
+    if (ctx.isBlocked && ctx.isBlocked(peer)) return toast('unblock them first');
+    try {
+      if (!friendship) {
+        await ctx.api.addFriend(ctx.me.id, peer);
+        toast('request sent');
+      } else if (friendship.status === 'pending' && friendship.addressee === ctx.me.id) {
+        await ctx.api.answerFriend(friendship.id, true);
+        toast('you are friends now');
+      } else if (friendship.status === 'pending') {
+        await ctx.api.dropFriendship(friendship.id);
+        toast('request cancelled');
+      } else {
+        await ctx.api.dropFriendship(friendship.id);
+        toast('removed');
+      }
+      const rows = await ctx.api.friendships(ctx.me.id);
+      friendship = (rows || []).find(
+        (r) => (r.requester === peer && r.addressee === ctx.me.id) || (r.addressee === peer && r.requester === ctx.me.id)
+      ) || null;
+      paintState();
+      if (ctx.bus && ctx.bus.emit) ctx.bus.emit('friends');
+    } catch (e) {
+      toast(e.status === 0 ? 'no connection. try again when you are back.' : e.message || 'that did not work');
+    }
+  });
+
+  el.querySelector('[data-act=block]').addEventListener('click', async () => {
+    const blocked = ctx.isBlocked && ctx.isBlocked(peer);
+    try {
+      if (blocked) {
+        await ctx.api.unblock(ctx.me.id, peer);
+        ctx.setBlocked(peer, false);
+        toast('unblocked');
+      } else {
+        await ctx.api.block(ctx.me.id, peer);
+        ctx.setBlocked(peer, true);
+        toast('blocked. their messages will not reach you');
+      }
+      paintState();
+    } catch (e) {
+      toast(e.status === 0 ? 'no connection. try again when you are back.' : e.message || 'that did not work');
+    }
+  });
 
   /* a nickname is yours to set: it never changes what they are called on their
      own account, only what you see here and in your chat list */
