@@ -1,6 +1,7 @@
 /* Feed: the videos people have posted, newest first, from the same table the
    live app uses. A tile shows the poster if there is one. Without a poster it
-   is a plain row: a play disc, the owner and the caption. Never a blank box. */
+   is a plain row with the same avatar in the same column; the play disc sits
+   inline with the caption there. Never a blank box. */
 import { h, icon, esc, avatar, stamp, toast, tabs } from '../ui.js';
 
 export function feed(ctx) {
@@ -52,15 +53,18 @@ export function feed(ctx) {
           ? '<div class="frame media"><img loading="lazy" src="' + esc(v.poster_url) + '" alt="">' +
             '<span class="vplay"><span class="play">' + icon('play') + '</span></span></div>'
           : '';
-        const lead = v.poster_url
-          ? avatar(owner, { cls: 'row-av' })
-          : '<span class="disc">' + icon('play') + '</span>';
+        const lead = avatar(owner, { cls: 'row-av' });
+        const line = v.caption
+          ? '<span class="pdot">' + icon('play') + '</span>' + esc(v.caption)
+          : '<span class="pdot">' + icon('play') + '</span>video';
         return (
           '<div class="tile' + (v.poster_url ? '' : ' bare') + '" data-open="' + esc(v.video_url) + '" data-kind="video">' +
           poster +
           '<div class="tmeta">' + lead +
           '<div class="mid"><div class="nm">' + esc(name) + '</div>' +
-          (v.caption ? '<div class="ms">' + esc(v.caption) + '</div>' : '') + '</div>' +
+          (v.poster_url
+            ? (v.caption ? '<div class="ms">' + esc(v.caption) + '</div>' : '')
+            : '<div class="ms">' + line + '</div>') + '</div>' +
           '<span class="tm">' + esc(stamp(v.created_at)) + '</span></div></div>'
         );
       })
