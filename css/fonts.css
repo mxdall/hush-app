@@ -1,37 +1,46 @@
-/* Self-hosted and subset to the characters this app uses: Satoshi for reading,
-   Space Grotesk for titles and numerals. No CDN, so it is the same offline and
-   on every platform. */
+/* Self-hosted, subset to the characters this app uses, and the only fonts the
+   app draws with: Satoshi for reading, Space Grotesk for titles and numerals.
+   Nothing is asked of the system, so the web app, the Android wrapper and the
+   iOS app render the same glyphs from the same files. woff2 first, woff as the
+   fallback for an old engine, both from this folder, never a CDN. */
 @font-face {
   font-family: 'Satoshi';
-  src: url('../fonts/satoshi-400.woff') format('woff');
+  src: url('../fonts/satoshi-300.woff2') format('woff2');
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Satoshi';
+  src: url('../fonts/satoshi-400.woff2') format('woff2'), url('../fonts/satoshi-400.woff') format('woff');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: 'Satoshi';
-  src: url('../fonts/satoshi-500.woff') format('woff');
+  src: url('../fonts/satoshi-500.woff2') format('woff2'), url('../fonts/satoshi-500.woff') format('woff');
   font-weight: 500;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: 'Satoshi';
-  src: url('../fonts/satoshi-700.woff') format('woff');
+  src: url('../fonts/satoshi-700.woff2') format('woff2'), url('../fonts/satoshi-700.woff') format('woff');
   font-weight: 700;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: 'Space Grotesk';
-  src: url('../fonts/spacegrotesk-400.woff') format('woff');
+  src: url('../fonts/spacegrotesk-400.woff2') format('woff2'), url('../fonts/spacegrotesk-400.woff') format('woff');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: 'Space Grotesk';
-  src: url('../fonts/spacegrotesk-500.woff') format('woff');
+  src: url('../fonts/spacegrotesk-500.woff2') format('woff2'), url('../fonts/spacegrotesk-500.woff') format('woff');
   font-weight: 500;
   font-style: normal;
   font-display: swap;
