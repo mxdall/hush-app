@@ -65,6 +65,9 @@ function derived(hex) {
   };
 }
 
+/* the old app stored its own theme names; his account still carries one */
+const LEGACY = { crimson: 'rose', midnight: 'abyss', forest: 'moss', sunset: 'ember', ocean: 'abyss', mono: 'void', light: 'daylight' };
+
 let active = 'void';
 
 export function byId(id) {
@@ -122,5 +125,7 @@ export function boot() {
 }
 
 export function adoptAccount(row) {
-  if (row && row.app_theme && row.app_theme !== active) apply(row.app_theme);
+  if (!row || !row.app_theme) return;
+  const id = LEGACY[row.app_theme] || row.app_theme;
+  if (id !== active) apply(id);
 }
