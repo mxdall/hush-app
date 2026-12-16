@@ -466,3 +466,26 @@ body[data-tabbar="on"] .toast { bottom: calc(var(--tabbar-h) + 14px); }
   background: var(--surface); border-top: 1px solid var(--hair); color: var(--tx2); font-size: 12.5px; }
 .blockedbar span { flex: 1; }
 .screen.isblocked .composer { opacity: .45; pointer-events: none; }
+.acts .icon.off { opacity: .3; }
+
+/* ---- composer, replies, typing ------------------------------------------ */
+/* The box is multi-line: it grows with the text up to a point, Enter makes a
+   new line, and only the arrow sends. */
+.composer .field { resize: none; overflow-y: auto; height: auto; min-height: 38px; max-height: 132px;
+  line-height: 1.4; padding-top: 9px; padding-bottom: 9px; display: block; }
+.replybar { display: flex; align-items: center; gap: 10px; padding: 9px 20px;
+  background: var(--surface); border-top: 1px solid var(--hair); font-size: 12.5px; color: var(--tx2); }
+.replybar .qi { color: var(--acc); font-size: 9px; letter-spacing: .12em; text-transform: uppercase; }
+.replybar .qt { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quote { border-left: 2px solid var(--acc-line); padding: 3px 0 3px 9px; margin-bottom: 7px;
+  font-size: 12.5px; line-height: 1.35; color: var(--tx2); }
+.quote .qi { display: block; font-size: 9px; letter-spacing: .12em; color: var(--acc); text-transform: uppercase; }
+.bub.out .quote { border-left-color: currentColor; opacity: .85; }
+.typingdots { display: flex; gap: 4px; padding: 4px 0 10px 8px; }
+.typingdots i { width: 6px; height: 6px; border-radius: 50%; background: var(--tx3); animation: tdot 1.2s var(--ease) infinite; }
+.typingdots i:nth-child(2) { animation-delay: .15s; }
+.typingdots i:nth-child(3) { animation-delay: .3s; }
+@keyframes tdot { 0%, 60%, 100% { opacity: .25; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-2px); } }
+@media (prefers-reduced-motion: reduce) { .typingdots i { animation: none; opacity: .6; } }
+.replybar .mini.x { display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0; }
+.replybar .mini.x svg { width: 12px; height: 12px; }
