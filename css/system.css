@@ -165,7 +165,9 @@ header .icon svg{width:18px;height:18px}
 /* screens */
 
 *{margin:0;padding:0;box-sizing:border-box}
-body{background:#050505;color:#fff;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;padding-bottom:140px}
+/* (a leftover body rule from the design sheet lived here: it forced white text
+   and 140px of bottom padding on the app itself, which turned every light theme
+   into white on cream. The app body is defined once, at the top.) */
 .wrap{max-width:1300px;margin:0 auto;padding:0 44px}
 .cover{padding:130px 0 100px;border-bottom:1px solid #171717}
 .cover img{width:150px;height:150px;display:block;margin-bottom:54px}
