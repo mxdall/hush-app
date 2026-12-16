@@ -495,3 +495,4 @@ body[data-tabbar="on"] .toast { bottom: calc(var(--tabbar-h) + 14px); }
   width: 44px; height: 44px; padding: 0; margin: -10px -8px -10px 0; border-radius: 50%;
   color: var(--tx); border-color: var(--line2); background: var(--raise); }
 .replybar .mini.x svg { width: 13px; height: 13px; stroke: currentColor; }
+.replybar .mini.x svg { width: 15px; height: 15px; stroke-width: 1.9; }
