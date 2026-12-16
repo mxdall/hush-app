@@ -110,19 +110,68 @@ export function chatlist(ctx) {
 
 /* ---- the thread -------------------------------------------------------- */
 
+function attachment(m) {
+  const type = (m.attachment_type || '').toLowerCase();
+  const url = m.attachment_url || '';
+  const meta = m.attachment_meta || {};
+  if (!url) return '';
+
+  if (type === 'image' || type === 'photo' || /^image\//.test(type)) {
+    return (
+      '<div class="frame media" data-open="' + esc(url) + '" data-kind="image">' +
+      '<img loading="lazy" src="' + esc(url) + '" alt="" onerror="this.parentNode.classList.add(\'failed\');this.remove()">' +
+      '</div>'
+    );
+  }
+  if (type === 'video') {
+    return (
+      '<div class="frame media" data-open="' + esc(url) + '" data-kind="video">' +
+      '<span class="play">' + icon('play').replace(/^<span[^>]*>|<\/span>$/g, '') + '</span>' +
+      '</div>'
+    );
+  }
+  if (type === 'audio' || type === 'voice' || type === 'voice_note') {
+    const dur = meta.duration ? Math.round(meta.duration) + 's' : '';
+    return (
+      '<div class="voice" data-audio="' + esc(url) + '">' +
+      '<span class="play">' + icon('play').replace(/^<span[^>]*>|<\/span>$/g, '') + '</span>' +
+      '<span class="wave">' + new Array(28).fill('<i></i>').join('') + '</span>' +
+      (dur ? '<span class="dur">' + esc(dur) + '</span>' : '') +
+      '</div>'
+    );
+  }
+  const name = meta.name || meta.filename || type || 'file';
+  return '<div class="file"><span>' + esc(name) + '</span></div>';
+}
+
 function bubble(m, me) {
   const out = m.sender === me;
   const cls = out ? 'out' : 'in';
   let inner = '';
-  if (m.deleted_at) inner = '<div class="bub ' + cls + ' gone">message deleted</div>';
-  else if (m.body) inner = '<div class="bub ' + cls + '">' + esc(m.body) + '</div>';
-  else if (m.attachment_type) inner = '<div class="bub ' + cls + '">' + esc(m.attachment_type) + '</div>';
+  if (m.deleted_at) {
+    inner = '<div class="bub ' + cls + ' gone">message deleted</div>';
+  } else {
+    const media = attachment(m);
+    const body = m.body ? '<div class="bub ' + cls + '">' + esc(m.body) + '</div>' : '';
+    if (media) {
+      inner =
+        '<div class="bub ' + cls + (m.body ? ' with-media' : ' media-only') + '">' +
+        media +
+        (m.body ? '<div class="cap">' + esc(m.body) + '</div>' : '') +
+        '</div>';
+    } else if (body) {
+      inner = body;
+    } else {
+      inner = '';
+    }
+  }
   const mark =
     out && m.status === 'pending'
       ? '<span class="tick">sending</span>'
       : out && m.status === 'failed'
       ? '<span class="tick bad">not sent</span>'
       : '';
+  if (!inner) return '';
   return (
     '<div class="grp ' + (out ? 'out' : '') + '" data-cid="' + esc(m.client_id || '') + '">' +
     inner +
@@ -194,6 +243,43 @@ export function thread(ctx, params) {
 
   el.querySelector('[data-back]').addEventListener('click', () => ctx.back());
 
+  list.addEventListener('click', (e) => {
+    const open = e.target.closest('[data-open]');
+    if (open) {
+      ctx.go('viewer', { url: open.dataset.open, kind: open.dataset.kind });
+      return;
+    }
+    const audio = e.target.closest('[data-audio]');
+    if (audio) playVoice(audio);
+  });
+
+  /* voice notes play in place; the bar fills as it goes, nothing faked */
+  let current = null;
+  function playVoice(box) {
+    const url = box.dataset.audio;
+    if (current && current.box === box) {
+      current.el.paused ? current.el.play() : current.el.pause();
+      return;
+    }
+    if (current) {
+      current.el.pause();
+      current.box.querySelectorAll('.wave i').forEach((i) => i.classList.remove('p'));
+    }
+    const el = new Audio(url);
+    current = { el, box };
+    el.addEventListener('timeupdate', () => {
+      const bars = box.querySelectorAll('.wave i');
+      const n = Math.round((el.currentTime / (el.duration || 1)) * bars.length);
+      bars.forEach((b, i) => b.classList.toggle('p', i < n));
+    });
+    el.addEventListener('ended', () => {
+      box.querySelectorAll('.wave i').forEach((i) => i.classList.remove('p'));
+    });
+    el.play().catch(() => {
+      box.classList.add('bad');
+    });
+  }
+
   function refreshSend() {
     const typed = input.value.trim().length > 0;
     send.innerHTML = (typed ? icon('send') : icon('mic')).replace(/^<span[^>]*>|<\/span>$/g, '');
@@ -252,4 +338,25 @@ export function thread(ctx, params) {
       ctx.bus.off('sync', onSync);
     },
   };
+}
+
+/* Full screen for one picture or one video. Nothing to invent here: the media
+   is either there or the screen says it could not load. */
+export function viewer(ctx, params) {
+  const kind = params.kind === 'video' ? 'video' : 'image';
+  const url = params.url || '';
+  const el = h(
+    '<section class="screen viewer">' +
+      '<div class="vtop"><span class="icon" data-back="1">' + icon('close') + '</span></div>' +
+      '<div class="vbody">' +
+      (kind === 'video'
+        ? '<video src="' + esc(url) + '" controls autoplay playsinline></video>'
+        : '<img src="' + esc(url) + '" alt="">') +
+      '<div class="vmsg">could not load it. the file may have expired.</div>' +
+      '</div></section>'
+  );
+  const media = el.querySelector('img,video');
+  media.addEventListener('error', () => el.classList.add('bad'));
+  el.querySelector('[data-back]').addEventListener('click', () => ctx.back());
+  return { el };
 }
