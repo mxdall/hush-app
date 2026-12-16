@@ -22,21 +22,33 @@ export function createSync({ store, api, me, isBlocked }) {
         for (const m of batch) {
           /* a blocked person cannot be written to: the row leaves the queue
              marked failed rather than sitting there forever */
-          if (isBlocked && isBlocked(m.recipient)) {
+          if (!m.group_id && isBlocked && isBlocked(m.recipient)) {
             await store.markFailed(m.client_id, 'blocked');
             failed += 1;
             continue;
           }
           try {
-            const row = await api.sendMessage({
-              sender: m.sender,
-              recipient: m.recipient,
-              body: m.body ?? null,
-              attachment_url: m.attachment_url ?? null,
-              attachment_type: m.attachment_type ?? null,
-              attachment_meta: m.attachment_meta ?? null,
-              reply_to: m.reply_to ?? null,
-            });
+            /* a group message goes to its own table; a direct one to messages */
+            const row = m.group_id
+              ? await api.sendGroupMessage({
+                  group_id: m.group_id,
+                  sender: m.sender,
+                  channel_id: m.channel_id ?? null,
+                  body: m.body ?? null,
+                  attachment_url: m.attachment_url ?? null,
+                  attachment_type: m.attachment_type ?? null,
+                  attachment_meta: m.attachment_meta ?? null,
+                  reply_to: m.reply_to ?? null,
+                })
+              : await api.sendMessage({
+                  sender: m.sender,
+                  recipient: m.recipient,
+                  body: m.body ?? null,
+                  attachment_url: m.attachment_url ?? null,
+                  attachment_type: m.attachment_type ?? null,
+                  attachment_meta: m.attachment_meta ?? null,
+                  reply_to: m.reply_to ?? null,
+                });
             await store.markSent(m.client_id, {
               id: row && row.id,
               created_at: (row && row.created_at) || m.created_at,
@@ -83,7 +95,49 @@ export function createSync({ store, api, me, isBlocked }) {
         deleted_at: r.deleted_at ?? null,
       }))
     );
-    return { added, total: rows.length };
+    /* groups: pulled separately and never allowed to break the direct
+       messages. The rows are stored with peer = "group:<id>", which is how the
+       chat list and the thread find them again. */
+    let groupAdded = 0;
+    try {
+      const mine = await api.myGroups(meId());
+      const ids = (mine || []).map((r) => r.group_id).filter(Boolean);
+      if (ids.length) {
+        const [gRows, groups, members, channels] = await Promise.all([
+          api.groupMessages(ids, { limit: 300 }),
+          api.groupsByIds(ids),
+          api.groupMembers(ids),
+          api.groupChannels(ids),
+        ]);
+        await store.setMeta('groups', groups || []);
+        await store.setMeta('groupMembers', members || []);
+        await store.setMeta('groupChannels', channels || []);
+        groupAdded = await store.mergeServer(
+          (gRows || []).map((r) => ({
+            id: r.id,
+            client_id: r.client_id || null,
+            peer: 'group:' + r.group_id,
+            group_id: r.group_id,
+            channel_id: r.channel_id || null,
+            sender: r.sender,
+            recipient: null,
+            body: r.body,
+            attachment_url: r.attachment_url,
+            attachment_type: r.attachment_type,
+            attachment_meta: r.attachment_meta,
+            reply_to: r.reply_to,
+            created_at: r.created_at,
+            seen_at: r.sender === meId() ? r.created_at : null,
+          }))
+        );
+      } else {
+        await store.setMeta('groups', []);
+        await store.setMeta('groupMembers', []);
+      }
+    } catch (e) {
+      /* the groups stay as they were on the device */
+    }
+    return { added: added + groupAdded, total: rows.length };
   }
 
   async function once() {
