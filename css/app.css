@@ -119,3 +119,11 @@ body {
   background: linear-gradient(180deg, rgba(0,0,0,.35), var(--bg) 96%);
 }
 .phead { position: relative; z-index: 1; }
+
+/* the splash is the mark, and under it the version, nothing else */
+#boot { flex-direction: column; gap: 22px; }
+#boot .ver {
+  font-family: var(--font-display); font-size: 11px; letter-spacing: .3em;
+  color: var(--tx3); text-transform: lowercase;
+  animation: mark-in 700ms cubic-bezier(.22,.61,.36,1) 120ms both;
+}
