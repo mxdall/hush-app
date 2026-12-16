@@ -11,7 +11,7 @@ import * as settingsScreens from './screens/settings.js';
 import * as personScreens from './screens/person.js';
 import * as firstRun from './screens/firstrun.js';
 import * as feedScreens from './screens/feed.js';
-import { toast } from './ui.js';
+import { toast, tabbar, icon } from './ui.js';
 
 /* The Android wrapper reads this exact key and expects { access_token,
    refresh_token, expires_at, user } as JSON, re-reading it every fifteen
@@ -97,10 +97,38 @@ async function boot() {
     feed: () => feedScreens.feed(ctx),
   };
 
+  /* The tab bar is built once and lives outside the router, so a navigation
+     never rebuilds it. That is what lets the pill travel instead of snapping. */
+  const bar = tabbar(icon);
+  document.body.appendChild(bar.el);
+  const TAB_ROUTES = { chats: 'chats', feed: 'feed', friends: 'friends', you: 'you' };
+
   const router = createRouter(app, routes, {
     onChange(name) {
       document.body.dataset.route = name;
+      const tab = TAB_ROUTES[name] || null;
+      if (tab) {
+        const wasVisible = !bar.el.hidden;
+        bar.el.hidden = false;
+        document.body.dataset.tabbar = 'on';
+        /* the bar's width is zero while hidden, so the first placement after
+           it appears is instant, and every tap after that slides */
+        bar.set(tab, !wasVisible);
+      } else {
+        bar.el.hidden = true;
+        document.body.dataset.tabbar = 'off';
+      }
     },
+  });
+
+  /* a tab tap is a switch, not a push: the stack resets to that tab root so
+     there is never a back control behind a tab */
+  bar.el.querySelectorAll('a').forEach((a) => {
+    a.addEventListener('click', () => {
+      const t = a.dataset.tab;
+      if (!t || router.current === t) return;
+      router.replace(t);
+    });
   });
 
   ctx.router = null;
