@@ -5,6 +5,7 @@ import { createSync } from './sync.js';
 import { createRouter } from './router.js';
 import * as authScreens from './screens/auth.js';
 import * as chatScreens from './screens/chats.js';
+import * as profileScreens from './screens/profile.js';
 import { toast } from './ui.js';
 
 const SESSION_KEY = 'hush-session-v2';
@@ -71,6 +72,8 @@ async function boot() {
     forgot: () => authScreens.forgot(ctx),
     chats: () => chatScreens.chatlist(ctx),
     thread: (p) => chatScreens.thread(ctx, p),
+    you: () => profileScreens.profile(ctx),
+    edit: () => profileScreens.edit(ctx),
   };
 
   const router = createRouter(app, routes, {
