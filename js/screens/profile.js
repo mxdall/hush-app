@@ -16,9 +16,8 @@ function joined(iso) {
 export function profile(ctx) {
   const el = h(
     '<section class="screen">' +
-      '<div class="ptop"><span class="icon l" data-back="1">' + icon('back').replace(SVG, '') + '</span>' +
-      '<span style="flex:1"></span>' +
-      '<span class="icon r" data-act="edit">' + icon('edit').replace(SVG, '') + '</span></div>' +
+      /* a tab root has no back control: the tab bar is the way out, and the
+         edit action lives once, on the button below */
       '<div class="pbanner" id="banner"></div>' +
       '<div class="phead"><div id="avwrap">' + avatar({ username: '?' }, { big: true }) + '</div>' +
       '<div class="pname" id="name"></div>' +
@@ -150,7 +149,6 @@ export function edit(ctx) {
   const bio = el.querySelector('#bio');
   const btn = el.querySelector('[data-act=save]');
   const msg = el.querySelector('.amsg');
-  el.querySelector('[data-back]').addEventListener('click', () => ctx.back());
   el.querySelector('[data-act=cancel]').addEventListener('click', () => ctx.back());
 
   (async () => {
