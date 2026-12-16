@@ -77,7 +77,8 @@ body {
 .viewer.bad .vmsg { display: block; }
 
 /* avatars: the real picture fills the same disc the initial used */
-.av.has-img, .avbig.has-img { overflow: hidden; padding: 0; }
+.av.has-img, .avbig.has-img, .me.has-img { overflow: hidden; padding: 0; }
+.me.has-img img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; }
 .av.has-img img, .avbig.has-img img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; }
 .row-av { flex: none; }
 
