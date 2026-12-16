@@ -23,7 +23,7 @@ export function friends(ctx) {
       const t = a.dataset.tab;
       if (t === 'chats') return ctx.go('chats');
       if (t === 'you') return ctx.go('you');
-      toast(t + ' comes in a later build');
+      if (t === 'feed') return ctx.go('feed');
     });
   });
   el.querySelector('[data-act=find]').addEventListener('click', () => ctx.go('search'));
