@@ -178,8 +178,13 @@ export function createApi({ url = baseUrl(), key = SUPABASE_KEY, fetchImpl = def
         headers: { Prefer: returning ? 'return=representation' : 'return=minimal' },
       });
     },
+    /* a delete reports the rows it actually removed, so a write the database
+       refuses cannot be mistaken for a write that happened */
     remove(table, query) {
-      return request('/rest/v1/' + table + '?' + query, { method: 'DELETE' });
+      return request('/rest/v1/' + table + '?' + query, {
+        method: 'DELETE',
+        headers: { Prefer: 'return=representation' },
+      });
     },
     update(table, query, patch) {
       return request('/rest/v1/' + table + '?' + query, {
