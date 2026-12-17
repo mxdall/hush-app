@@ -61,7 +61,14 @@ export function createApi({ url = baseUrl(), key = SUPABASE_KEY, fetchImpl = def
     }
 
     if (res.status === 401 && needsAuth && auth && auth.refresh_token && retry) {
-      await refresh();
+      /* one refresh and one retry. If the refresh itself fails the session is
+         gone: say so, rather than letting every later call fail quietly. */
+      try {
+        await refresh();
+      } catch (e) {
+        auth = null;
+        throw new ApiError('session expired', 401, null);
+      }
       return request(path, { method, body, headers, auth: needsAuth, retry: false });
     }
 
@@ -138,7 +145,7 @@ export function createApi({ url = baseUrl(), key = SUPABASE_KEY, fetchImpl = def
     },
 
     async refresh() {
-      if (!auth || !auth.refresh_token) throw new ApiError('not signed in', 401, null);
+      if (!auth || !auth.refresh_token) throw new ApiError('session expired', 401, null);
       const data = await request('/auth/v1/token?grant_type=refresh_token', {
         method: 'POST',
         body: { refresh_token: auth.refresh_token },
