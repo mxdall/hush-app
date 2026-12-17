@@ -517,6 +517,14 @@ export function createApi({ url = baseUrl(), key = SUPABASE_KEY, fetchImpl = def
     channelPins(id) {
       return api.rpc('channel_pins', { p_channel: id });
     },
+    /* stickers a person made from their own photos: one row per sticker */
+    stickers(owner) {
+      return api.select('stickers', 'select=id,url&owner=eq.' + encodeURIComponent(owner) + '&order=id.desc');
+    },
+    addSticker(owner, url) {
+      return api.insert('stickers', { owner, url }).then((rows) => (Array.isArray(rows) ? rows[0] : rows));
+    },
+
     /* who may use a channel. No rows for a channel means everyone in the group
        gets in; once it names roles, only those roles do. */
     rolesCatalog() {
