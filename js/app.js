@@ -175,6 +175,8 @@ async function boot() {
         if (res.offline) return;
         events.emit('sync', res);
       } catch (e) {
+        /* a dead session is not the same as being offline */
+        if (e && e.status === 401) { sessionEnded(); return; }
         /* offline: the queue keeps its order and we try again later */
       }
     };
@@ -252,7 +254,19 @@ async function boot() {
   ctx.router = router;
   ctx.startSync = startSync;
 
+  /* a stored session can be past its expiry. Refresh it before the screens
+     start asking for data, and if that fails end the session properly instead
+     of leaving a shell where every read and write quietly fails. */
+  function sessionEnded() {
+    try { sessionStorage.setItem('hush-session-ended', '1'); } catch (e) {}
+    signedOut();
+  }
+  ctx.sessionEnded = sessionEnded;
+
   if (state.me) {
+    if (session && session.expires_at && session.expires_at < Date.now() + 60000) {
+      api.refresh().catch(() => sessionEnded());
+    }
     router.replace(firstRun.firstRunDone(state.me.id) ? 'chats' : 'firstrun');
     api.profile(state.me.id).then((row) => theme.adoptAccount(row)).catch(() => {});
     loadNicknames();
