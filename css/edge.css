@@ -688,8 +688,13 @@ header.chat .who .sub { font-size: 11.5px; color: var(--tx2); margin-top: 1px; }
    typed under them */
 .rsheet { max-height: 78vh; display: flex; flex-direction: column; }
 .rqlist { padding: 4px 16px 10px; overflow: auto; }
-.rq { display: block; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid var(--hair);
+.rq { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px;
+  text-align: left; background: none; border: 0; border-top: 1px solid var(--hair);
   padding: 12px 4px; font: inherit; font-size: 14px; color: var(--tx); }
+.rq .tick2 { color: var(--acc); opacity: 0; font-size: 13px; }
+.rq.on .tick2 { opacity: 1; }
+.rqfoot { padding: 12px 20px calc(16px + env(safe-area-inset-bottom, 0px)); }
+.rqsay { min-height: 16px; margin-top: 8px; font-size: 12px; color: var(--tx3); text-align: center; }
 .rq:first-child { border-top: 0; }
 .rq.on { color: var(--acc); }
 .rqown input, .rqans input { width: 100%; background: var(--fill); border: 1px solid var(--line2);
