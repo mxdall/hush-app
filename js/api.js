@@ -43,11 +43,19 @@ function baseUrl() {
 
 export function createApi({ url = baseUrl(), key = SUPABASE_KEY, fetchImpl = defaultFetch, session = null } = {}) {
   let auth = session; // { access_token, refresh_token, expires_at, user }
+  /* the app hangs its "session ended" screen off this, so a refused token
+     ends the session from any screen instead of each one guessing */
+  let expiredHook = null;
+  function sessionExpired() {
+    auth = null;
+    try { if (expiredHook) expiredHook(); } catch (e) {}
+    throw new ApiError('session expired', 401, null);
+  }
 
   async function request(path, { method = 'GET', body, headers = {}, auth: needsAuth = true, retry = true } = {}) {
     /* no session is not a permission problem: say what it is, so the app can
        send the person to sign in instead of showing a database error */
-    if (needsAuth && !auth) throw new ApiError('session expired', 401, null);
+    if (needsAuth && !auth) sessionExpired();
     const h = { apikey: key, ...headers };
     if (body !== undefined) h['Content-Type'] = 'application/json';
     if (needsAuth && auth && auth.access_token) h.Authorization = 'Bearer ' + auth.access_token;
@@ -69,8 +77,7 @@ export function createApi({ url = baseUrl(), key = SUPABASE_KEY, fetchImpl = def
       try {
         await refresh();
       } catch (e) {
-        auth = null;
-        throw new ApiError('session expired', 401, null);
+        sessionExpired();
       }
       return request(path, { method, body, headers, auth: needsAuth, retry: false });
     }
@@ -96,6 +103,10 @@ export function createApi({ url = baseUrl(), key = SUPABASE_KEY, fetchImpl = def
     setSession(s) {
       auth = s;
       return auth;
+    },
+    onExpired(fn) {
+      expiredHook = fn;
+      return api;
     },
 
     /* ---- auth ---------------------------------------------------------- */
