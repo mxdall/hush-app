@@ -1,22 +1,22 @@
 /* Hush: boot, session, routes. */
-import { createApi, kindOf, KIND_WORDS } from './api.js?b=f3725d6f4e';
-import { createStore, idbAdapter } from './store.js?b=f3725d6f4e';
-import { createSync } from './sync.js?b=f3725d6f4e';
-import { createRouter } from './router.js?b=f3725d6f4e';
-import * as authScreens from './screens/auth.js?b=f3725d6f4e';
-import * as chatScreens from './screens/chats.js?b=f3725d6f4e';
-import * as profileScreens from './screens/profile.js?b=f3725d6f4e';
-import * as peopleScreens from './screens/people.js?b=f3725d6f4e';
-import * as settingsScreens from './screens/settings.js?b=f3725d6f4e';
-import * as personScreens from './screens/person.js?b=f3725d6f4e';
-import * as firstRun from './screens/firstrun.js?b=f3725d6f4e';
-import * as feedScreens from './screens/feed.js?b=f3725d6f4e';
-import * as storyScreens from './screens/stories.js?b=f3725d6f4e';
-import { toast, tabbar, icon } from './ui.js?b=f3725d6f4e';
-import * as theme from './theme.js?b=f3725d6f4e';
-import { createBanner } from './banner.js?b=f3725d6f4e';
-import { createCalls } from './calls.js?b=f3725d6f4e';
-import * as groupScreens from './screens/groups.js?b=f3725d6f4e';
+import { createApi, kindOf, KIND_WORDS } from './api.js?b=8361323062';
+import { createStore, idbAdapter } from './store.js?b=8361323062';
+import { createSync } from './sync.js?b=8361323062';
+import { createRouter } from './router.js?b=8361323062';
+import * as authScreens from './screens/auth.js?b=8361323062';
+import * as chatScreens from './screens/chats.js?b=8361323062';
+import * as profileScreens from './screens/profile.js?b=8361323062';
+import * as peopleScreens from './screens/people.js?b=8361323062';
+import * as settingsScreens from './screens/settings.js?b=8361323062';
+import * as personScreens from './screens/person.js?b=8361323062';
+import * as firstRun from './screens/firstrun.js?b=8361323062';
+import * as feedScreens from './screens/feed.js?b=8361323062';
+import * as storyScreens from './screens/stories.js?b=8361323062';
+import { toast, tabbar, icon } from './ui.js?b=8361323062';
+import * as theme from './theme.js?b=8361323062';
+import { createBanner } from './banner.js?b=8361323062';
+import { createCalls } from './calls.js?b=8361323062';
+import * as groupScreens from './screens/groups.js?b=8361323062';
 
 /* The Android wrapper reads this exact key and expects { access_token,
    refresh_token, expires_at, user } as JSON, re-reading it every fifteen
@@ -175,6 +175,24 @@ async function boot() {
     if (back && back.name && !AUTH_ROUTES.has(back.name)) router.replace(back.name, back.params || {});
     else router.replace('chats');
     startSync();
+    consumeInvite();
+  }
+
+  /* An invite link is ?invite=<username>. Opening it connects the two of you
+     instead of leaving a request hanging, the way the old app did it. */
+  async function consumeInvite() {
+    let name = '';
+    try { name = new URLSearchParams(location.search).get('invite') || ''; } catch (e) { return; }
+    if (!name) return;
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    try {
+      const res = await api.rpc('accept_invite', { inviter_username: name });
+      const data = Array.isArray(res) ? res[0] : res;
+      if (!data) return;
+      if (data.error) { toast('that invite link has expired'); return; }
+      if (data.self) return;
+      if (data.username) toast('you are connected with @' + data.username);
+    } catch (e) { /* an invite that fails changes nothing else */ }
   }
 
   /* the route they were on, so signing back in puts them there */
