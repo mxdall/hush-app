@@ -2,14 +2,14 @@
    Both read the device first and never wait on the network to show something.
    Sending is optimistic: the message appears at once as pending, the queue
    takes it out, and the row swaps to sent when the server answers. */
-import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js?b=c4b43615ef';
-import * as msgactions from '../msgactions.js?b=c4b43615ef';
-import { mountStories } from './stories.js?b=c4b43615ef';
-import { compressImage, pickFile, stamp as tick } from '../image.js?b=c4b43615ef';
-import * as wallpapers from '../wallpapers.js?b=c4b43615ef';
-import { groupAvatar } from './groups.js?b=c4b43615ef';
-import * as presence from '../presence.js?b=c4b43615ef';
-import * as owner from '../owner.js?b=c4b43615ef';
+import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js?b=990f6c916d';
+import * as msgactions from '../msgactions.js?b=990f6c916d';
+import { mountStories } from './stories.js?b=990f6c916d';
+import { compressImage, pickFile, stamp as tick } from '../image.js?b=990f6c916d';
+import * as wallpapers from '../wallpapers.js?b=990f6c916d';
+import { groupAvatar } from './groups.js?b=990f6c916d';
+import * as presence from '../presence.js?b=990f6c916d';
+import * as owner from '../owner.js?b=990f6c916d';
 
 /* the thread menu's glyph, chosen from what the icon set actually has */
 const MENU_ICON = 'dots';
@@ -886,6 +886,7 @@ export function thread(ctx, params) {
           try {
             await ctx.api.channelRename(id, name);
             await loadChannels(id);
+            await render();
             toast('renamed');
           } catch (e) {
             toast(e.status === 0 ? 'no connection. try again when you are back.' : 'could not rename that');
