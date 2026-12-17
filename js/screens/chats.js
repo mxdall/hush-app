@@ -2,14 +2,14 @@
    Both read the device first and never wait on the network to show something.
    Sending is optimistic: the message appears at once as pending, the queue
    takes it out, and the row swaps to sent when the server answers. */
-import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js?b=9bac5e8a8d';
-import * as msgactions from '../msgactions.js?b=9bac5e8a8d';
-import { mountStories } from './stories.js?b=9bac5e8a8d';
-import { compressImage, pickFile, stamp as tick } from '../image.js?b=9bac5e8a8d';
-import * as wallpapers from '../wallpapers.js?b=9bac5e8a8d';
-import { groupAvatar } from './groups.js?b=9bac5e8a8d';
-import * as presence from '../presence.js?b=9bac5e8a8d';
-import * as owner from '../owner.js?b=9bac5e8a8d';
+import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js?b=1fd4da0a1f';
+import * as msgactions from '../msgactions.js?b=1fd4da0a1f';
+import { mountStories } from './stories.js?b=1fd4da0a1f';
+import { compressImage, pickFile, stamp as tick } from '../image.js?b=1fd4da0a1f';
+import * as wallpapers from '../wallpapers.js?b=1fd4da0a1f';
+import { groupAvatar } from './groups.js?b=1fd4da0a1f';
+import * as presence from '../presence.js?b=1fd4da0a1f';
+import * as owner from '../owner.js?b=1fd4da0a1f';
 
 /* one presence timer for the thread on screen, replaced on every open */
 let presenceTimer = null;
@@ -354,6 +354,14 @@ export function thread(ctx, params) {
       '</section>'
   );
 
+  /* the old app kept pinned messages per account in a direct chat, and listed
+     them from the thread menu. The bar under the header is the same idea, and
+     it only appears when there is something pinned. */
+  const pinbar = h('<div class="pinbar" id="pinbar" hidden></div>');
+  const threadwrap = el.querySelector('.threadwrap');
+  el.insertBefore(pinbar, threadwrap);
+  let pinned = [];
+
   const list = el.querySelector('#thread');
   const input = el.querySelector('#text');
   const send = el.querySelector('#send');
@@ -577,6 +585,53 @@ export function thread(ctx, params) {
 
   let rxMap = new Map();
 
+  function paintPins() {
+    if (!pinned.length) {
+      pinbar.hidden = true;
+      pinbar.innerHTML = '';
+      return;
+    }
+    pinbar.hidden = false;
+    pinbar.innerHTML =
+      '<span class="pi">' + icon('lock').replace(/^<span[^>]*>|<\/span>$/g, '') + '</span>' +
+      '<span class="pt">' + pinned.length + ' pinned</span>';
+  }
+
+  function pinsSheet() {
+    if (!pinned.length) return;
+    const old = document.querySelector('.sheetwrap');
+    if (old) old.remove();
+    const sheet = h(
+      '<div class="sheetwrap"><div class="scrim" data-close="1"></div><div class="sheet wallsheet">' +
+        '<div class="micro whead">pinned messages</div>' +
+        pinned
+          .map(
+            (m) =>
+              '<div class="srow pined"><span class="i">' + icon('chats').replace(/^<span[^>]*>|<\/span>$/g, '') + '</span>' +
+              '<span class="ptxt">' + esc(m.body || (m.attachment_type ? 'a ' + m.attachment_type : 'message')) + '</span>' +
+              '<button class="mini" data-unpin="' + esc(m.id) + '">unpin</button></div>'
+          )
+          .join('') +
+        '</div></div>'
+    );
+    document.body.appendChild(sheet);
+    sheet.addEventListener('click', async (ev) => {
+      if (ev.target === sheet || ev.target.closest('[data-close]')) return sheet.remove();
+      const b = ev.target.closest('[data-unpin]');
+      if (!b) return;
+      try {
+        await ctx.api.setMark(b.dataset.unpin, ctx.me.id, 'pin', false);
+        pinned = pinned.filter((m) => m.id !== b.dataset.unpin);
+        paintPins();
+        sheet.remove();
+        toast('unpinned');
+      } catch (e) {
+        toast(e.status === 0 ? 'no connection. try again when you are back.' : 'could not unpin');
+      }
+    });
+  }
+  pinbar.addEventListener('click', pinsSheet);
+
   async function render({ keepScroll = false } = {}) {
     const stick = keepScroll ? atBottom() : true;
     const page = await ctx.store.thread(peer, ctx.me.id, { limit: 40 });
@@ -593,6 +648,17 @@ export function thread(ctx, params) {
       });
     } catch (e) {
       rxMap = new Map();
+    }
+    /* pins are per account in a direct chat, the way the old app had them */
+    if (!groupId) {
+      try {
+        const marks = await ctx.api.marksFor(ids, ctx.me.id);
+        const byId = new Map(page.messages.map((m) => [m.id, m]));
+        pinned = (marks || []).filter((m) => m.kind === 'pin').map((m) => byId.get(m.message_id)).filter(Boolean);
+      } catch (e) {
+        pinned = [];
+      }
+      paintPins();
     }
     list.innerHTML =
       threadHtml(page.messages, ctx.me.id, { rx: rxMap, names: groupId ? speakerNames : null }) ||
