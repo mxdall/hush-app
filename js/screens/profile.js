@@ -1,11 +1,11 @@
 /* Your profile, and editing it.
    Everything shown comes from the profiles row and the device: no counts are
    invented, and a number that cannot be read is left out rather than guessed. */
-import { h, icon, esc, initial, toast, avatar } from '../ui.js?b=938deb8044';
-import * as theme from '../theme.js?b=938deb8044';
-import * as recovery from '../recovery.js?b=938deb8044';
-import * as owner from '../owner.js?b=938deb8044';
-import { compressImage, pickFile, stamp } from '../image.js?b=938deb8044';
+import { h, icon, esc, initial, toast, avatar } from '../ui.js?b=2f902b12e6';
+import * as theme from '../theme.js?b=2f902b12e6';
+import * as recovery from '../recovery.js?b=2f902b12e6';
+import * as owner from '../owner.js?b=2f902b12e6';
+import { compressImage, pickFile, stamp } from '../image.js?b=2f902b12e6';
 
 const SVG = /^<span[^>]*>|<\/span>$/g;
 
@@ -73,7 +73,16 @@ export function profile(ctx) {
   /* the old app's invite: a link with your username in it, and whoever opens
      it is connected to you straight away instead of waiting to be accepted */
   el.querySelector('[data-act=invite]').addEventListener('click', async () => {
-    const name = (ctx.me && ctx.me.username) || '';
+    /* the username is on the profile row, not on the session, so read it from
+       there and only then build the link */
+    let name = (ctx.me && ctx.me.username) || '';
+    if (!name) {
+      try {
+        const rows = await ctx.api.profile(ctx.me.id);
+        name = (rows && rows[0] && rows[0].username) || '';
+      } catch (e) { /* offline */ }
+    }
+    if (!name) { ctx.toast && ctx.toast('your username did not load. try again in a moment.'); return; }
     const link = location.origin + location.pathname.replace(/index\.html$/, '') + '?invite=' + encodeURIComponent(name);
     if (navigator.share) {
       try { await navigator.share({ title: 'Hush', text: 'Message me on Hush', url: link }); return; }
