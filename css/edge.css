@@ -868,3 +868,18 @@ header.chat .who .sub { font-size: 11.5px; color: var(--tx2); margin-top: 1px; }
 
 /* the sent and seen marks sit with the time, quiet until they mean something */
 .stamp .tick.seen, .tick.seen { color: var(--acc); }
+
+/* the pinned bar: under the thread header, above the messages, and only when
+   something in this chat is actually pinned */
+.pinbar {
+  display: flex; align-items: center; gap: 7px;
+  padding: 7px 16px; border-bottom: 1px solid var(--hair);
+  font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim);
+  flex: none;
+}
+.pinbar[hidden] { display: none; }
+.pinbar .pi { display: flex; color: var(--acc); }
+.pinbar .pi svg { width: 12px; height: 12px; }
+.pinbar .pt { color: var(--dim); }
+.wallsheet .pined .ptxt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wallsheet .pined .mini { flex: none; }
