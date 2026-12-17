@@ -1,9 +1,9 @@
 /* Settings. Every row here does something real; there are no decorative
    switches. Anything that needs a feature we have not built is not listed. */
-import { h, icon, esc, toast } from '../ui.js?b=990f6c916d';
-import * as theme from '../theme.js?b=990f6c916d';
-import * as presence from '../presence.js?b=990f6c916d';
-import * as recovery from '../recovery.js?b=990f6c916d';
+import { h, icon, esc, toast } from '../ui.js?b=1eb908b676';
+import * as theme from '../theme.js?b=1eb908b676';
+import * as presence from '../presence.js?b=1eb908b676';
+import * as recovery from '../recovery.js?b=1eb908b676';
 
 const VERSION = '2.0.0';
 
