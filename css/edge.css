@@ -821,12 +821,12 @@ header.chat .who .sub { font-size: 11.5px; color: var(--tx2); margin-top: 1px; }
 .pedit .ebstyles { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
 .pedit .ebs { flex: none; width: 64px; height: 34px; border-radius: 10px; border: 1px solid transparent; }
 .pedit .ebs.on { border-color: var(--tx); }
-.pedit .bs-aurora { background: linear-gradient(100deg, #3a3f8f, #2f8f9c 70%); }
-.pedit .bs-sunset { background: linear-gradient(100deg, #8f3a5f, #c47a3a 70%); }
-.pedit .bs-ocean { background: linear-gradient(100deg, #143a6b, #2f8f9c 70%); }
-.pedit .bs-forest { background: linear-gradient(100deg, #1f4a35, #4f7a3a 70%); }
-.pedit .bs-candy { background: linear-gradient(100deg, #7a3a8f, #c05f8f 70%); }
-.pedit .bs-mono { background: linear-gradient(100deg, #26292c, #4a4f54 70%); }
+.bs-aurora { background: linear-gradient(100deg, #3a3f8f, #2f8f9c 70%); }
+.bs-sunset { background: linear-gradient(100deg, #8f3a5f, #c47a3a 70%); }
+.bs-ocean { background: linear-gradient(100deg, #143a6b, #2f8f9c 70%); }
+.bs-forest { background: linear-gradient(100deg, #1f4a35, #4f7a3a 70%); }
+.bs-candy { background: linear-gradient(100deg, #7a3a8f, #c05f8f 70%); }
+.bs-mono { background: linear-gradient(100deg, #26292c, #4a4f54 70%); }
 .pedit .efld { margin-top: 18px; }
 .pedit .efld input, .pedit .efld textarea { width: 100%; box-sizing: border-box; font: inherit;
   font-size: 15px; color: var(--tx); background: var(--fill); border: 1px solid var(--line2);
