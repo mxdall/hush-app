@@ -525,6 +525,18 @@ export function createApi({ url = baseUrl(), key = SUPABASE_KEY, fetchImpl = def
       if (on) return api.insert('message_marks', { message_id: messageId, user_id: me, kind });
       return null;
     },
+    /* chat preferences: muted_until and archived_at, one row per chat. The
+       same table, columns and conflict key the old client used. */
+    prefs(me) {
+      return api.select('chat_prefs', 'select=*&user_id=eq.' + encodeURIComponent(me));
+    },
+    async setPref(me, peer, patch) {
+      const q = 'user_id=eq.' + encodeURIComponent(me) + '&peer=eq.' + encodeURIComponent(peer);
+      const rows = await api.update('chat_prefs', q, patch);
+      if (rows && rows.length) return rows[0];
+      const made = await api.insert('chat_prefs', Object.assign({ user_id: me, peer }, patch));
+      return made && made[0];
+    },
     editMessage(id, body) {
       return api.update('messages', 'id=eq.' + encodeURIComponent(id), { body, edited_at: new Date().toISOString() });
     },
