@@ -2,14 +2,14 @@
    Both read the device first and never wait on the network to show something.
    Sending is optimistic: the message appears at once as pending, the queue
    takes it out, and the row swaps to sent when the server answers. */
-import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js?b=b895b8feba';
-import * as msgactions from '../msgactions.js?b=b895b8feba';
-import { mountStories } from './stories.js?b=b895b8feba';
-import { compressImage, pickFile, stamp as tick } from '../image.js?b=b895b8feba';
-import * as wallpapers from '../wallpapers.js?b=b895b8feba';
-import { groupAvatar } from './groups.js?b=b895b8feba';
-import * as presence from '../presence.js?b=b895b8feba';
-import * as owner from '../owner.js?b=b895b8feba';
+import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js?b=b17713f810';
+import * as msgactions from '../msgactions.js?b=b17713f810';
+import { mountStories } from './stories.js?b=b17713f810';
+import { compressImage, pickFile, stamp as tick } from '../image.js?b=b17713f810';
+import * as wallpapers from '../wallpapers.js?b=b17713f810';
+import { groupAvatar } from './groups.js?b=b17713f810';
+import * as presence from '../presence.js?b=b17713f810';
+import * as owner from '../owner.js?b=b17713f810';
 
 /* the thread menu's glyph, chosen from what the icon set actually has */
 const MENU_ICON = 'dots';
@@ -889,6 +889,8 @@ export function thread(ctx, params) {
         '<button class="wdone" data-close="1">done</button></div>' +
         '<div class="chnote">' + (allowed.size
           ? 'only these roles get in. everyone else cannot read or post here.'
+          : forced
+          ? 'nobody ticked: everyone in this group can read and post here. your own role stays on the list the moment you name any.'
           : 'nobody ticked: everyone in this group can read and post here.') + '</div>' +
         (forced
           ? '<div class="chnote">you made this group, so your own role always stays on this list.</div>'
@@ -918,6 +920,12 @@ export function thread(ctx, params) {
       const role = b.dataset.role;
       const on = !allowed.has(role);
       try {
+        /* the first role named on a channel takes the creator's own role with
+           it, so naming a role can never shut them out of their own channel */
+        if (on && forced && allowed.size === 0) {
+          await ctx.api.channelPermSet(channelId, forced);
+          allowed.add(forced);
+        }
         if (on) await ctx.api.channelPermSet(channelId, role);
         else await ctx.api.channelPermClear(channelId, role);
       } catch (e) {
