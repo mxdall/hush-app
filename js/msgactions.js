@@ -18,7 +18,10 @@ function sheet(html) {
      it again. Swallow clicks on the scrim for the first moment only. */
   wrap.dataset.t0 = String(Date.now());
   wrap.addEventListener('click', (e) => {
-    if (Date.now() - Number(wrap.dataset.t0) < 600 && (e.target === wrap || e.target.closest('[data-close]'))) {
+    /* the finger that opened this sheet is still down when it appears, so the
+       click that ends that gesture lands on whatever is under it: the scrim or,
+       worse, an emoji. Swallow every click for the first moment of the sheet. */
+    if (Date.now() - Number(wrap.dataset.t0) < 450) {
       e.stopPropagation();
       e.preventDefault();
     }
