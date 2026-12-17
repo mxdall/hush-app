@@ -1,5 +1,5 @@
 /* Hush: boot, session, routes. */
-import { createApi } from './api.js';
+import { createApi, kindOf, KIND_WORDS } from './api.js';
 import { createStore, idbAdapter } from './store.js';
 import { createSync } from './sync.js';
 import { createRouter } from './router.js';
@@ -275,6 +275,13 @@ async function boot() {
   }
   ctx.sessionEnded = sessionEnded;
   if (api.onExpired) api.onExpired(sessionEnded);
+  /* screens ask this instead of inventing words for an error */
+  ctx.explain = (err) => {
+    const kind = kindOf(err);
+    if (kind === 'session') { sessionEnded(); return api.KIND_WORDS ? KIND_WORDS.session : 'your session ended. sign in again.'; }
+    if (kind === 'offline') return KIND_WORDS.offline;
+    return (err && err.message) ? err.message : 'that did not work.';
+  };
 
   if (state.me) {
     if (session && session.expires_at && session.expires_at < Date.now() + 60000) {
