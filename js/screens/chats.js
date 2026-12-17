@@ -2,14 +2,14 @@
    Both read the device first and never wait on the network to show something.
    Sending is optimistic: the message appears at once as pending, the queue
    takes it out, and the row swaps to sent when the server answers. */
-import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js?b=1eb908b676';
-import * as msgactions from '../msgactions.js?b=1eb908b676';
-import { mountStories } from './stories.js?b=1eb908b676';
-import { compressImage, pickFile, stamp as tick } from '../image.js?b=1eb908b676';
-import * as wallpapers from '../wallpapers.js?b=1eb908b676';
-import { groupAvatar } from './groups.js?b=1eb908b676';
-import * as presence from '../presence.js?b=1eb908b676';
-import * as owner from '../owner.js?b=1eb908b676';
+import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js?b=d66bd5a2b1';
+import * as msgactions from '../msgactions.js?b=d66bd5a2b1';
+import { mountStories } from './stories.js?b=d66bd5a2b1';
+import { compressImage, pickFile, stamp as tick } from '../image.js?b=d66bd5a2b1';
+import * as wallpapers from '../wallpapers.js?b=d66bd5a2b1';
+import { groupAvatar } from './groups.js?b=d66bd5a2b1';
+import * as presence from '../presence.js?b=d66bd5a2b1';
+import * as owner from '../owner.js?b=d66bd5a2b1';
 
 /* the thread menu's glyph, chosen from what the icon set actually has */
 const MENU_ICON = 'dots';
@@ -965,10 +965,15 @@ export function thread(ctx, params) {
     const stick = keepScroll ? atBottom() : true;
     const page = await ctx.store.thread(peer, ctx.me.id, { limit: 40 });
     hasMore = page.hasMore;
-    /* one channel at a time; a message from before channels existed carries
-       no channel and belongs to whichever one is open */
+    /* one channel at a time. A message from before channels existed carries
+       none, and it belongs to the group's first channel and no other: a
+       channel-less message that followed you into every channel would read as
+       if it had moved with you. */
+    const firstChannelId = channels.length ? channels[0].id : null;
     const shown = groupId && activeChannelId
-      ? page.messages.filter((m) => !m.channel_id || m.channel_id === activeChannelId)
+      ? page.messages.filter((m) =>
+          m.channel_id ? m.channel_id === activeChannelId : activeChannelId === firstChannelId
+        )
       : page.messages;
     await loadSpeakerNames(shown);
     /* what people put on these messages, read once per paint */
