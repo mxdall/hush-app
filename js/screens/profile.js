@@ -17,7 +17,7 @@ function joined(iso) {
 
 export function profile(ctx) {
   const el = h(
-    '<section class="screen">' +
+    '<section class="screen pme">' +
       /* a tab root has no back control: the tab bar is the way out, and the
          edit action lives once, on the button below */
       '<div class="pbanner" id="banner"><span class="icon pgear" data-act="settings">' + icon('gear') + '</span></div>' +
