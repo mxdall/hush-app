@@ -2,14 +2,14 @@
    Both read the device first and never wait on the network to show something.
    Sending is optimistic: the message appears at once as pending, the queue
    takes it out, and the row swaps to sent when the server answers. */
-import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js?b=5e08de4e4f';
-import * as msgactions from '../msgactions.js?b=5e08de4e4f';
-import { mountStories } from './stories.js?b=5e08de4e4f';
-import { compressImage, pickFile, stamp as tick } from '../image.js?b=5e08de4e4f';
-import * as wallpapers from '../wallpapers.js?b=5e08de4e4f';
-import { groupAvatar } from './groups.js?b=5e08de4e4f';
-import * as presence from '../presence.js?b=5e08de4e4f';
-import * as owner from '../owner.js?b=5e08de4e4f';
+import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js?b=5544627064';
+import * as msgactions from '../msgactions.js?b=5544627064';
+import { mountStories } from './stories.js?b=5544627064';
+import { compressImage, pickFile, stamp as tick } from '../image.js?b=5544627064';
+import * as wallpapers from '../wallpapers.js?b=5544627064';
+import { groupAvatar } from './groups.js?b=5544627064';
+import * as presence from '../presence.js?b=5544627064';
+import * as owner from '../owner.js?b=5544627064';
 
 /* the thread menu's glyph, chosen from what the icon set actually has */
 const MENU_ICON = 'dots';
@@ -858,7 +858,10 @@ export function thread(ctx, params) {
     const body = sheet.querySelector('#lockbody');
     const paint = () => {
       body.innerHTML =
-        '<div class="micro whead">who can use #' + esc(name) + '</div>' +
+        /* the way out sits at the top of the sheet and stays there while the
+           list scrolls, so it never needs a scroll to be found */
+        '<div class="wheadbar"><div class="micro whead">who can use #' + esc(name) + '</div>' +
+        '<button class="wdone" data-close="1">done</button></div>' +
         '<div class="chnote">' + (allowed.size
           ? 'only these roles get in. everyone else cannot read or post here.'
           : 'nobody ticked: everyone in this group can read and post here.') + '</div>' +
