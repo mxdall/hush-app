@@ -517,6 +517,12 @@ export function createApi({ url = baseUrl(), key = SUPABASE_KEY, fetchImpl = def
     channelPins(id) {
       return api.rpc('channel_pins', { p_channel: id });
     },
+    /* days in a row where both people wrote, read from the chat_streaks view
+       so every client shows the same number instead of counting messages */
+    streaks() {
+      return api.select('chat_streaks', 'select=user_a,user_b,count,counted_today');
+    },
+
     /* stickers a person made from their own photos: one row per sticker */
     stickers(owner) {
       return api.select('stickers', 'select=id,url&owner=eq.' + encodeURIComponent(owner) + '&order=id.desc');
