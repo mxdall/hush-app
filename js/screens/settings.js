@@ -26,15 +26,13 @@ export function settings(ctx) {
       '<span class="sl">status</span><span class="sv" id="pval">online</span>' + icon('chev') + '</div>' +
 
       '<div class="sec"><div class="micro">storage</div></div>' +
-      '<div class="srow" data-act="cache"><span class="i">' + icon('storage').replace(/^<span[^>]*>|<\/span>$/g, '') + '</span>' +
+      '<div class="srow" data-act="cache"><span class="i">' + icon('bin').replace(/^<span[^>]*>|<\/span>$/g, '') + '</span>' +
       '<span>clear the copy on this device</span><span class="val" id="cacheval"></span>' +
       '<span class="chev">' + icon('chev').replace(/^<span[^>]*>|<\/span>$/g, '') + '</span></div>' +
 
       '<div class="sec"><div class="micro">about</div></div>' +
       '<div class="srow"><span class="i">' + icon('plane').replace(/^<span[^>]*>|<\/span>$/g, '') + '</span>' +
       '<span>hush</span><span class="val">' + VERSION + '</span></div>' +
-      '<div class="srow"><span class="i">' + icon('storage').replace(/^<span[^>]*>|<\/span>$/g, '') + '</span>' +
-      '<span>backend</span><span class="val" id="host">-</span></div>' +
       '</div></section>'
   );
 
@@ -91,10 +89,6 @@ export function settings(ctx) {
       val.textContent = 'could not clear';
     }
   });
-
-  try {
-    el.querySelector('#host').textContent = new URL(ctx.api.baseUrl || 'https://hush').hostname.split('.')[0];
-  } catch (e) {}
 
   return { el };
 }
