@@ -384,7 +384,9 @@ export function edit(ctx) {
         accent: draft.accent || null,
         ring: draft.ring || 'none',
         banner_style: draft.banner_style || 'aurora',
-        avatar_emoji: draft.avatar_emoji || null,
+        /* the column is not-null and the old client always stored an emoji,
+           so an empty pick keeps the default rather than sending null */
+        avatar_emoji: draft.avatar_emoji || '🙂',
         avatar_url: draft.avatar_url || null,
         banner_url: draft.banner_url || null,
       });
@@ -392,7 +394,9 @@ export function edit(ctx) {
       toast('profile saved');
       ctx.back();
     } catch (e) {
-      toast(e.status === 0 ? 'no connection. it will save when you are back.' : e.message || 'could not save that');
+      /* what the database says is not something he should ever read */
+      try { console.error('profile save failed', e); } catch (err) {}
+      toast(e && e.status === 0 ? 'no connection. nothing was changed. it will save when you are back.' : 'could not save your profile. nothing was changed.');
       el.querySelectorAll('[data-act=save],[data-act=save2]').forEach((b) => { b.textContent = b.dataset.act === 'save' ? 'save' : 'save changes'; });
       saving = false;
     }
