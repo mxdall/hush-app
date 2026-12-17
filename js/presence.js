@@ -47,7 +47,7 @@ export function sheet(ctx, current, onPick) {
   const wrap = document.createElement('div');
   wrap.className = 'sheetwrap';
   wrap.innerHTML =
-    '<div class="sheet psheet"><div class="whead">status</div>' +
+    '<div class="scrim" data-close="1"></div><div class="sheet psheet"><div class="micro whead">status</div>' +
     STATUSES.map(
       (s) =>
         '<button class="prow' + (s[0] === current ? ' on' : '') + '" data-p="' + s[0] + '">' +
@@ -57,7 +57,7 @@ export function sheet(ctx, current, onPick) {
     '</div>';
   document.body.appendChild(wrap);
   wrap.addEventListener('click', async (e) => {
-    if (e.target === wrap) return wrap.remove();
+    if (e.target === wrap || e.target.closest('[data-close]')) return wrap.remove();
     const b = e.target.closest('[data-p]');
     if (!b) return;
     const pick = b.dataset.p;
