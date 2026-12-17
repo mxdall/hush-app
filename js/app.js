@@ -168,7 +168,19 @@ async function boot() {
 
   /* One sync pass now, then whenever the app comes back or the network does. */
   let syncTimer = null;
+  /* say we are here, at most once a minute, so other people's headers can show
+     a last seen that means something */
+  let touched = 0;
+  function touchPresence() {
+    if (!api.session || !state.me) return;
+    if (Date.now() - touched < 60000) return;
+    touched = Date.now();
+    api.touchPresence(state.me.id).catch(() => {});
+  }
+  ctx.touchPresence = touchPresence;
+
   function startSync() {
+    touchPresence();
     const pass = async () => {
       try {
         const res = await sync.once();
