@@ -1,8 +1,8 @@
 /* One person: their picture, their banner, their name, when they joined, the
    counts we can actually read, and the way into the conversation. Every path
    into a person lands here, and there is always a way back. */
-import { h, icon, esc, avatar, stamp, toast } from '../ui.js?b=e15eda1488';
-import * as owner from '../owner.js?b=e15eda1488';
+import { h, icon, esc, avatar, stamp, toast } from '../ui.js?b=9bac5e8a8d';
+import * as owner from '../owner.js?b=9bac5e8a8d';
 
 export function person(ctx, params) {
   const peer = params.peer;
@@ -183,12 +183,16 @@ export function person(ctx, params) {
     }
     if (row.bio && row.bio.trim()) el.querySelector('#bio').textContent = row.bio.trim();
 
-    /* counts only where they can be read; nothing invented */
+    /* counts only where they can be read; nothing invented. Someone else's
+       friendship rows are not readable, so their count would come back as a
+       flat 0 - a number that would be a lie, so it is left out instead. */
     const stats = [];
-    try {
-      const friends = await ctx.api.friendCount(peer);
-      if (typeof friends === 'number') stats.push('<div class="stat"><div class="n">' + friends + '</div><div class="l">friends</div></div>');
-    } catch (e) {}
+    if (peer === ctx.me.id) {
+      try {
+        const friends = await ctx.api.friendCount(peer);
+        if (typeof friends === 'number') stats.push('<div class="stat"><div class="n">' + friends + '</div><div class="l">friends</div></div>');
+      } catch (e) {}
+    }
     const chats = await ctx.store.chats(ctx.me.id);
     if (chats.some((c) => c.peer === peer)) {
       if (stats.length) stats.push('<div class="vline"></div>');
