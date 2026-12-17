@@ -299,7 +299,7 @@ export function edit(ctx) {
       ready = true;
       paint();
     } catch (e) {
-      toast('could not read your profile. nothing will be saved until this works.');
+      toast(ctx.explain ? ctx.explain(e) : 'could not read your profile. nothing will be saved until this works.');
     }
   })();
 
