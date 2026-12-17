@@ -31,6 +31,10 @@ export function settings(ctx) {
       '<span>clear the copy on this device</span><span class="val" id="cacheval"></span>' +
       '<span class="chev">' + icon('chev').replace(/^<span[^>]*>|<\/span>$/g, '') + '</span></div>' +
 
+      '<div class="sec"><div class="micro">privacy</div></div>' +
+      '<div class="srow" data-act="lastseen"><span class="i">' + icon('eye').replace(/^<span[^>]*>|<\/span>$/g, '') + '</span>' +
+      '<span>show when I was last seen</span><span class="val" id="lsval">on</span></div>' +
+
       '<div class="sec"><div class="micro">about</div></div>' +
       '<div class="srow"><span class="i">' + icon('plane').replace(/^<span[^>]*>|<\/span>$/g, '') + '</span>' +
       '<span>hush</span><span class="val">' + VERSION + '</span></div>' +
@@ -74,6 +78,31 @@ export function settings(ctx) {
   /* Clearing the device copy is safe: it deletes the local database and the
      cached shell, never anything on the server. The session stays, so the next
      sync rebuilds the list from the server. */
+  /* the hide switch for last seen: the row reads the presence row, and turning
+     it off makes other people's headers show nothing at all */
+  const lsRow = el.querySelector('[data-act=lastseen]');
+  const lsVal = el.querySelector('#lsval');
+  const paintLastSeen = async () => {
+    try {
+      const rows = await ctx.api.presenceFor([ctx.me.id]);
+      const r = rows && rows[0];
+      lsVal.textContent = r && r.visible === false ? 'off' : 'on';
+    } catch (e) {
+      lsVal.textContent = 'on';
+    }
+  };
+  paintLastSeen();
+  lsRow.addEventListener('click', async () => {
+    const now = lsVal.textContent === 'on';
+    lsVal.textContent = now ? 'off' : 'on';
+    try {
+      await ctx.api.setPresenceVisible(ctx.me.id, !now);
+    } catch (e) {
+      lsVal.textContent = now ? 'on' : 'off';
+      toast('could not change that');
+    }
+  });
+
   el.querySelector('[data-act=cache]').addEventListener('click', async () => {
     const val = el.querySelector('#cacheval');
     val.textContent = 'clearing';
