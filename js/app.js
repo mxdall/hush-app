@@ -1,22 +1,22 @@
 /* Hush: boot, session, routes. */
-import { createApi, kindOf, KIND_WORDS } from './api.js?b=63b01d9a3f';
-import { createStore, idbAdapter } from './store.js?b=63b01d9a3f';
-import { createSync } from './sync.js?b=63b01d9a3f';
-import { createRouter } from './router.js?b=63b01d9a3f';
-import * as authScreens from './screens/auth.js?b=63b01d9a3f';
-import * as chatScreens from './screens/chats.js?b=63b01d9a3f';
-import * as profileScreens from './screens/profile.js?b=63b01d9a3f';
-import * as peopleScreens from './screens/people.js?b=63b01d9a3f';
-import * as settingsScreens from './screens/settings.js?b=63b01d9a3f';
-import * as personScreens from './screens/person.js?b=63b01d9a3f';
-import * as firstRun from './screens/firstrun.js?b=63b01d9a3f';
-import * as feedScreens from './screens/feed.js?b=63b01d9a3f';
-import * as storyScreens from './screens/stories.js?b=63b01d9a3f';
-import { toast, tabbar, icon } from './ui.js?b=63b01d9a3f';
-import * as theme from './theme.js?b=63b01d9a3f';
-import { createBanner } from './banner.js?b=63b01d9a3f';
-import { createCalls } from './calls.js?b=63b01d9a3f';
-import * as groupScreens from './screens/groups.js?b=63b01d9a3f';
+import { createApi, kindOf, KIND_WORDS } from './api.js?b=2b62d8c8a6';
+import { createStore, idbAdapter } from './store.js?b=2b62d8c8a6';
+import { createSync } from './sync.js?b=2b62d8c8a6';
+import { createRouter } from './router.js?b=2b62d8c8a6';
+import * as authScreens from './screens/auth.js?b=2b62d8c8a6';
+import * as chatScreens from './screens/chats.js?b=2b62d8c8a6';
+import * as profileScreens from './screens/profile.js?b=2b62d8c8a6';
+import * as peopleScreens from './screens/people.js?b=2b62d8c8a6';
+import * as settingsScreens from './screens/settings.js?b=2b62d8c8a6';
+import * as personScreens from './screens/person.js?b=2b62d8c8a6';
+import * as firstRun from './screens/firstrun.js?b=2b62d8c8a6';
+import * as feedScreens from './screens/feed.js?b=2b62d8c8a6';
+import * as storyScreens from './screens/stories.js?b=2b62d8c8a6';
+import { toast, tabbar, icon } from './ui.js?b=2b62d8c8a6';
+import * as theme from './theme.js?b=2b62d8c8a6';
+import { createBanner } from './banner.js?b=2b62d8c8a6';
+import { createCalls } from './calls.js?b=2b62d8c8a6';
+import * as groupScreens from './screens/groups.js?b=2b62d8c8a6';
 
 /* The Android wrapper reads this exact key and expects { access_token,
    refresh_token, expires_at, user } as JSON, re-reading it every fifteen
@@ -64,6 +64,7 @@ async function boot() {
       : null,
   };
 
+  const AUTH_ROUTES = new Set(['signin', 'signup', 'forgot', 'firstrun']);
   const sync = createSync({ store, api, me: () => (state.me ? state.me.id : null) });
 
   const ctx = {
@@ -121,6 +122,11 @@ async function boot() {
   const TAB_ROUTES = { chats: 'chats', feed: 'feed', friends: 'friends', you: 'you' };
 
   const router = createRouter(app, routes, {
+    /* the one gate: a screen that needs an account cannot be entered without
+       one, and the guard runs before any screen code does */
+    guard(name) {
+      return !!state.me || AUTH_ROUTES.has(name);
+    },
     onChange(name) {
       document.body.dataset.route = name;
       const tab = TAB_ROUTES[name] || null;
@@ -160,17 +166,35 @@ async function boot() {
       id: session.user.id,
       name: (session.user.email || '').split('@')[0],
     };
-    router.replace('chats');
+    /* back to where the ended session caught them, if that is where they were */
+    let back = null;
+    try {
+      back = JSON.parse(sessionStorage.getItem(RETURN_KEY) || 'null');
+      sessionStorage.removeItem(RETURN_KEY);
+    } catch (e) {}
+    if (back && back.name && !AUTH_ROUTES.has(back.name)) router.replace(back.name, back.params || {});
+    else router.replace('chats');
     startSync();
   }
 
-  async function signedOut() {
+  /* the route they were on, so signing back in puts them there */
+  const RETURN_KEY = 'hush-return';
+
+  function signedOut() {
     try {
       localStorage.removeItem(SESSION_KEY);
     } catch (e) {}
-    await store.clear();
+    const where = router.current;
+    if (where && !AUTH_ROUTES.has(where)) {
+      try {
+        sessionStorage.setItem(RETURN_KEY, JSON.stringify({ name: where, params: router.currentParams || {} }));
+      } catch (e) {}
+    }
+    /* nobody is signed in from this line on, and the screen goes before
+       anything slow runs: no screen may render against a null account */
     state.me = null;
     router.replace('signin');
+    store.clear().catch(() => {});
   }
 
   /* One sync pass now, then whenever the app comes back or the network does. */
