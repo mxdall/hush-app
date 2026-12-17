@@ -1,6 +1,6 @@
 /* Small DOM helpers. No framework: the design is markup, so the code builds
    markup and attaches one listener where it is needed. */
-import { ICON } from './icons.js?b=c071a046f5';
+import { ICON } from './icons.js?b=f3725d6f4e';
 
 export function h(html) {
   const t = document.createElement('template');
