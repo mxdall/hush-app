@@ -179,7 +179,7 @@ export function groupinfo(ctx, params) {
       '<div class="list gacts">' +
       '<div class="row act" id="addmem"><div class="mid"><div class="nm">add member</div></div><span class="chev">' + icon('chev') + '</span></div>' +
       '<div class="row note"><div class="mid"><div class="nm">group calls</div>' +
-      '<div class="ms">not built yet. one to one calls work from a chat.</div></div></div>' +
+      '<div class="ms">call everyone from the group header. up to four people, one connection each.</div></div></div>' +
       '<div class="row act" id="leave"><div class="mid"><div class="nm bad">leave group</div></div></div>' +
       '</div>' +
       '<div class="list gacts" id="pickbox"></div>';
