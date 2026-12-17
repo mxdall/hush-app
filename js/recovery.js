@@ -109,6 +109,8 @@ export function setupSheet(ctx, current, onDone) {
     QUESTIONS.map(
       (q) => '<button class="rq" data-q="' + q + '"><span class="rqt">' + q + '</span><span class="tick2">✓</span></button>'
     ).join('') +
+    '</div>' +
+    '<div class="rqfields">' +
     '<div class="rqown"><input id="rqown" placeholder="or write your own question" maxlength="90"></div>' +
     '<div class="rqans"><input id="rqans" placeholder="your answer" maxlength="90" autocomplete="off"></div>' +
     '</div>' +
