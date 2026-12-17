@@ -196,7 +196,7 @@ export function createApi({ url = baseUrl(), key = SUPABASE_KEY, fetchImpl = def
     resetPassword(username, code, password) {
       return request('/functions/v1/reset-password', {
         method: 'POST',
-        body: { username: String(username).trim().toLowerCase(), code: String(code).trim().toUpperCase(), password },
+        body: { username: String(username).trim().toLowerCase(), code: String(code).trim().toUpperCase(), new_password: password },
         auth: false,
       });
     },
