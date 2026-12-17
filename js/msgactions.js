@@ -2,7 +2,7 @@
    old app had and this one lost, edit, copy, forward, pin, star and delete.
    Everything here writes to the tables the backend already has, so nothing in
    this file needs a schema change. */
-import { icon, esc } from './ui.js?b=799d0fcd74';
+import { icon, esc } from './ui.js?b=c071a046f5';
 
 const EMOJI = ['❤️', '😂', '😮', '😢', '👍', '😡'];
 
