@@ -5,6 +5,25 @@ const DUR = 300;
 
 export function createRouter(root, routes, { onChange } = {}) {
   const stack = [];
+  /* The browser's own back, the phone's edge swipe and Safari's toolbar button
+     all pop history. Without a listener the app never noticed and the gesture
+     looked dead, so every pushed screen gets a history entry and a pop closes
+     the screen it belongs to. */
+  let popping = false;
+  function push(name) {
+    if (popping) return;
+    try {
+      history.pushState({ hush: name, depth: stack.length }, '');
+    } catch (e) {}
+  }
+  window.addEventListener('popstate', () => {
+    popping = true;
+    try {
+      router.back(true);
+    } finally {
+      popping = false;
+    }
+  });
 
   function screenFor(name, params) {
     const route = routes[name];
@@ -40,15 +59,17 @@ export function createRouter(root, routes, { onChange } = {}) {
     go(name, params = {}) {
       const entry = mount(name, params, 'fwd');
       stack.push({ name, params, ...entry });
+      push(name);
       if (onChange) onChange(name, params);
       return entry;
     },
     replace(name, params = {}) {
       stack.length = 0;
       root.innerHTML = '';
+      try { history.replaceState({ hush: name, depth: 0 }, ''); } catch (e) {}
       return router.go(name, params);
     },
-    back() {
+    back(fromHistory) {
       if (stack.length < 2) return false;
       const cur = stack.pop();
       const target = stack.pop();
@@ -56,6 +77,11 @@ export function createRouter(root, routes, { onChange } = {}) {
       stack.push({ name: target.name, params: target.params, wrap, built });
       cur.wrap.remove();
       if (onChange) onChange(target.name, target.params);
+      /* a back the app started has to walk history back with it, or the next
+         gesture pops a stale entry and the screens drift apart */
+      if (!fromHistory) {
+        try { history.back(); } catch (e) {}
+      }
       return true;
     },
     get depth() {
