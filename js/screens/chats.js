@@ -2,14 +2,14 @@
    Both read the device first and never wait on the network to show something.
    Sending is optimistic: the message appears at once as pending, the queue
    takes it out, and the row swaps to sent when the server answers. */
-import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js?b=389f19d57b';
-import * as msgactions from '../msgactions.js?b=389f19d57b';
-import { mountStories } from './stories.js?b=389f19d57b';
-import { compressImage, pickFile, stamp as tick } from '../image.js?b=389f19d57b';
-import * as wallpapers from '../wallpapers.js?b=389f19d57b';
-import { groupAvatar } from './groups.js?b=389f19d57b';
-import * as presence from '../presence.js?b=389f19d57b';
-import * as owner from '../owner.js?b=389f19d57b';
+import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js?b=69abc5a8dd';
+import * as msgactions from '../msgactions.js?b=69abc5a8dd';
+import { mountStories } from './stories.js?b=69abc5a8dd';
+import { compressImage, pickFile, stamp as tick } from '../image.js?b=69abc5a8dd';
+import * as wallpapers from '../wallpapers.js?b=69abc5a8dd';
+import { groupAvatar } from './groups.js?b=69abc5a8dd';
+import * as presence from '../presence.js?b=69abc5a8dd';
+import * as owner from '../owner.js?b=69abc5a8dd';
 
 /* the thread menu's glyph, chosen from what the icon set actually has */
 const MENU_ICON = 'dots';
@@ -119,10 +119,12 @@ export function chatlist(ctx) {
   async function render() {
     const all = await ctx.store.chats(ctx.me.id);
     await loadPrefs(ctx);
-    const archivedCount = all.filter((c) => isArchived(c.peer)).length;
-    /* archived chats leave the list, the way the old app hid them, and come
-       back behind their own entry at the top */
-    const chats = all.filter((c) => showArchived || !isArchived(c.peer));
+    const archived = all.filter((c) => isArchived(c.peer));
+    const archivedCount = archived.length;
+    /* archived chats leave the list, the way the old app hid them: the entry
+       at the top is closed until it is tapped, and only then do they appear,
+       inside it */
+    const chats = all.filter((c) => !isArchived(c.peer));
     if (!all.length) {
       list.innerHTML = '<div class="empty">no chats yet. find someone in friends.</div>';
       return;
@@ -151,23 +153,37 @@ export function chatlist(ctx) {
       const person = await personFor(c.peer);
       rows.push(row(c, person.row, person.name, isMuted(c.peer)));
     }
-    await owner.load(ctx, chats.map((c) => c.peer));
+    await owner.load(ctx, all.map((c) => c.peer));
+    let inside = '';
+    if (archivedCount && showArchived) {
+      const inner = [];
+      for (const c of archived) {
+        if (c.group) {
+          const group = groupById.get(c.group) || { id: c.group, name: 'group', emoji: '\ud83d\udc65' };
+          inner.push(groupRow(c, group, '', group.name, '', isMuted(c.peer)));
+          continue;
+        }
+        const person = await personFor(c.peer);
+        inner.push(row(c, person.row, person.name, isMuted(c.peer)));
+      }
+      inside = '<div class="archwrap">' + inner.join('') + '</div>';
+    }
+    let html = rows.join('');
     if (archivedCount) {
-      rows.unshift(
+      html =
         '<div class="row archrow" data-arch="1">' +
           '<span class="avwrap"><span class="row-av archnum">' + archivedCount + '</span></span>' +
           '<div class="mid"><div class="nm"><span class="nmt">archived</span></div>' +
           '<div class="ms">' + archivedCount + (archivedCount === 1 ? ' chat' : ' chats') +
           (showArchived ? ' shown' : '') + '</div></div>' +
           '<span class="right"><span class="chev">' + (showArchived ? '\u2304' : '\u203a') + '</span></span>' +
-        '</div>'
-      );
+        '</div>' + inside + html;
     }
-    if (!rows.length) {
+    if (!html) {
       list.innerHTML = '<div class="empty">no chats yet. find someone in friends.</div>';
       return;
     }
-    list.innerHTML = rows.join('');
+    list.innerHTML = html;
     const archRow = list.querySelector('[data-arch]');
     if (archRow) {
       archRow.addEventListener('click', () => {
