@@ -4,6 +4,7 @@
    submit, what the button says while it works, and the one plain line that
    carries an error. */
 import { h, icon, esc } from '../ui.js';
+import * as recovery from '../recovery.js';
 
 const SVG = /^<span[^>]*>|<\/span>$/g;
 
@@ -163,9 +164,9 @@ export function forgot(ctx) {
   const el = h(
     page({
       title: 'forgot password',
-      sub: 'the recovery code you were given when you made the account.',
+      sub: 'the answer you set for your recovery question.',
       fields: field({ at: '@', placeholder: 'username', name: 'username' }) +
-        field({ placeholder: 'recovery code', name: 'code' }) +
+        field({ placeholder: 'recovery answer or code', name: 'code' }) +
         field({ placeholder: 'new password', type: 'password', eye: true, name: 'password' }),
       links: '<div class="lnk" data-act="back">back to sign in</div>',
       button: 'set the new password',
@@ -174,16 +175,35 @@ export function forgot(ctx) {
   const { user, code, pass, btn } = wireCommon(el, ctx);
   el.querySelector('[data-act=back]').addEventListener('click', () => ctx.back());
 
+  /* his question, if this device knows it: the answer then becomes the code the
+     backend checks, so he never has to remember a code he was shown once */
+  let qtext = null;
+  let looked = '';
+  const look = async () => {
+    const u = user.value.trim().toLowerCase();
+    if (u.length < 3 || u === looked) return;
+    looked = u;
+    const q = await recovery.questionFor(ctx, u);
+    if (!q) return;
+    qtext = q;
+    const sub = el.querySelector('.asub') || el.querySelector('.sub');
+    if (sub) sub.textContent = 'your question: ' + q;
+    code.placeholder = 'your answer';
+  };
+  user.addEventListener('blur', look);
+  user.addEventListener('change', look);
+
   btn.addEventListener('click', async () => {
     const u = user.value.trim().toLowerCase();
-    const c = code.value.trim().toUpperCase();
+    const typed = code.value.trim();
     const p = pass.value;
     if (u.length < 3) return say(el, 'type your username', true);
-    if (c.length < 4) return say(el, 'type the recovery code', true);
+    if (typed.length < 2) return say(el, qtext ? 'type your answer' : 'type the recovery code', true);
     if (p.length < 8) return say(el, 'a password needs 8 characters or more', true);
     say(el, '');
     busy(btn, 'setting');
     try {
+      const c = qtext ? await recovery.derive(qtext, typed) : typed.toUpperCase();
       await ctx.api.resetPassword(u, c, p);
       say(el, 'password changed. sign in with the new one.');
       setTimeout(() => ctx.back(), 900);
