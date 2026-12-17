@@ -27,6 +27,19 @@ export class ApiError extends Error {
   }
 }
 
+/* One place decides what a failure was, so no screen has to guess. */
+export function kindOf(err) {
+  if (!err) return 'refused';
+  if (err.status === 401) return 'session';
+  if (err.status === 0) return 'offline';
+  return 'refused';
+}
+
+export const KIND_WORDS = {
+  session: 'your session ended. sign in again.',
+  offline: 'no connection. try again when the signal is back.',
+};
+
 const defaultFetch = (...args) => fetch(...args);
 
 /* A stand-in backend for tests: `?api=http://127.0.0.1:8099` points the same
