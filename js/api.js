@@ -117,8 +117,24 @@ export function createApi({ url = baseUrl(), key = SUPABASE_KEY, fetchImpl = def
           expires_at: Date.now() + (data.expires_in || 3600) * 1000,
           user: data.user,
         };
+        /* the database makes a profile row on signup with a generated handle,
+           so the name they chose has to be written onto it: without this a new
+           account is called user<8 hex characters> everywhere */
+        try {
+          await api.update('profiles', 'id=eq.' + encodeURIComponent(data.user.id), {
+            username: String(username).trim().toLowerCase(),
+            display_name: String(username).trim().toLowerCase(),
+          });
+        } catch (e) {
+          /* offline: the handle stays generated until the next sign-in */
+        }
       }
       return data;
+    },
+
+    /* the account's own password, changed by the signed-in person */
+    async changePassword(password) {
+      return request('/auth/v1/user', { method: 'PUT', body: { password } });
     },
 
     async refresh() {
