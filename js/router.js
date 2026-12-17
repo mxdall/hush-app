@@ -3,7 +3,7 @@
    animation is the same 300ms curve everywhere. */
 const DUR = 300;
 
-export function createRouter(root, routes, { onChange } = {}) {
+export function createRouter(root, routes, { onChange, guard } = {}) {
   const stack = [];
   /* The browser's own back, the phone's edge swipe and Safari's toolbar button
      all pop history. Without a listener the app never noticed and the gesture
@@ -57,6 +57,13 @@ export function createRouter(root, routes, { onChange } = {}) {
 
   const router = {
     go(name, params = {}) {
+      /* no screen renders without a session: the guard sends them to sign in
+         before any screen code runs, so no screen has to cope with a null
+         account */
+      if (guard && !guard(name)) {
+        if (name !== 'signin') return router.replace('signin');
+        return null;
+      }
       const entry = mount(name, params, 'fwd');
       stack.push({ name, params, ...entry });
       push(name);
@@ -89,6 +96,9 @@ export function createRouter(root, routes, { onChange } = {}) {
     },
     get current() {
       return stack.length ? stack[stack.length - 1].name : null;
+    },
+    get currentParams() {
+      return stack.length ? stack[stack.length - 1].params : null;
     },
   };
   return router;
