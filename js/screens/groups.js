@@ -2,6 +2,7 @@
    The thread itself is the same screen as a direct chat, because a group is a
    conversation with more people in it, not a different thing. */
 import { h, icon, esc, toast, avatar, initial, toneFor } from '../ui.js';
+import * as owner from '../owner.js';
 
 /* The group's face: its emoji on the same disc the app uses for people, so a
    group sits in the chat list without a new kind of object. */
@@ -20,20 +21,21 @@ export function groupAvatar(group, { big = false, cls = '' } = {}) {
   );
 }
 
-function nameOf(row, ctx) {
-  const nick = ctx.nickFor ? ctx.nickFor(row.id) : '';
-  return nick || row.display_name || row.username || row.id;
-
-/* A name is a name. The handle under it was printing generated ids like
-   @user11f04baf at strangers, which reads as a leak. The handle shows only
-   where it is the way to find someone, and only when there is no name to show. */
 const subLine = (p, ctx) => {
   const named = (ctx && ctx.nickFor && ctx.nickFor(p && p.id)) || (p && p.display_name);
   if (named) return '';
   return '<div class="ms">@' + esc((p && p.username) || '') + '</div>';
 };
 
+
+function nameOf(row, ctx) {
+  const nick = ctx.nickFor ? ctx.nickFor(row.id) : '';
+  return nick || row.display_name || row.username || row.id;
 }
+
+/* A name is a name. The handle under it was printing generated ids like
+   @user11f04baf at strangers, which reads as a leak. The handle shows only
+   where it is the way to find someone, and only when there is no name to show. */
 
 /* Friends, once, as rows: the picker and the member list both read this. */
 async function friendsOf(ctx) {
