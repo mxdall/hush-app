@@ -2,14 +2,14 @@
    Both read the device first and never wait on the network to show something.
    Sending is optimistic: the message appears at once as pending, the queue
    takes it out, and the row swaps to sent when the server answers. */
-import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js?b=faa09d4304';
-import * as msgactions from '../msgactions.js?b=faa09d4304';
-import { mountStories } from './stories.js?b=faa09d4304';
-import { compressImage, pickFile, stamp as tick } from '../image.js?b=faa09d4304';
-import * as wallpapers from '../wallpapers.js?b=faa09d4304';
-import { groupAvatar } from './groups.js?b=faa09d4304';
-import * as presence from '../presence.js?b=faa09d4304';
-import * as owner from '../owner.js?b=faa09d4304';
+import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js?b=11c0baa62c';
+import * as msgactions from '../msgactions.js?b=11c0baa62c';
+import { mountStories } from './stories.js?b=11c0baa62c';
+import { compressImage, pickFile, stamp as tick } from '../image.js?b=11c0baa62c';
+import * as wallpapers from '../wallpapers.js?b=11c0baa62c';
+import { groupAvatar } from './groups.js?b=11c0baa62c';
+import * as presence from '../presence.js?b=11c0baa62c';
+import * as owner from '../owner.js?b=11c0baa62c';
 
 /* one presence timer for the thread on screen, replaced on every open */
 let presenceTimer = null;
