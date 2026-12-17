@@ -68,6 +68,21 @@ body {
 .bub .frame.media.failed { width: auto; height: auto; padding: 10px 12px; }
 .bub .frame.media.failed::after { content: "photo could not load"; font-size: 12px; color: var(--tx3); letter-spacing: .02em; }
 
+/* the video plays in the bubble itself: its own shape, its own controls, and
+   one small corner button for the full-screen viewer */
+.bub .frame.media.vframe { aspect-ratio: auto; width: 232px; background: #000; }
+.bub .bubble-video { width: 100%; height: auto; max-height: 320px; display: block; background: #000;
+  border-radius: 14px; object-fit: contain; }
+.bub .frame.media.vframe.failed { width: auto; height: auto; padding: 10px 12px; background: none; }
+.bub .frame.media.vframe.failed .bubble-video { display: none; }
+.bub .frame.media.vframe.failed::after { content: "video could not load"; font-size: 12px; color: var(--tx3); }
+.bub .vexpand { position: absolute; top: 6px; right: 6px; width: 26px; height: 26px; padding: 0;
+  display: flex; align-items: center; justify-content: center; border: 0; border-radius: 7px;
+  background: rgba(0,0,0,.5); color: #fff; }
+.bub .vexpand svg { width: 15px; height: 15px; }
+.bub .vdur { position: absolute; bottom: 8px; left: 8px; font-size: 11px; color: #fff;
+  background: rgba(0,0,0,.5); padding: 1px 5px; border-radius: 5px; }
+
 /* a video is a compact row with its play disc, not a large empty frame */
 .bub .vidrow { display: flex; align-items: center; gap: 12px; min-width: 150px; }
 .bub .vidrow .play { width: 30px; height: 30px; border-radius: 50%; border: 1px solid currentColor; opacity: .9;
