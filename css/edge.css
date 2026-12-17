@@ -847,3 +847,7 @@ header.chat .who .sub { font-size: 11.5px; color: var(--tx2); margin-top: 1px; }
 #avwrap.ringed.dash .avbig { outline: 2px dashed var(--ring); outline-offset: 3px; }
 #avwrap.ringed.thick .avbig { box-shadow: 0 0 0 2px var(--bg), 0 0 0 5px var(--ring); }
 #avwrap.ringed.double .avbig { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--ring), 0 0 0 6px var(--bg), 0 0 0 8px var(--ring); }
+
+/* the banner block is hidden until it has a picture, which also hid the chosen
+   banner style. A style class now counts as something to show. */
+.pbanner[class*="bs-"] { opacity: 1; }
