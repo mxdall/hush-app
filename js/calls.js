@@ -8,9 +8,7 @@
    Nothing here rings a closed app. That needs push, and it is not this file. */
 import { h, icon, esc, toast, avatar } from './ui.js';
 import { iceConfig } from './rtc.js';
-
-const SB_URL = 'https://qgdicbumwnqahjxunlma.supabase.co';
-const SB_KEY = 'sb_publishable_NG2WJjrm8GZln2cGJtO0dA_Ik0KyUwx';
+import { SUPABASE_KEY, apiBase } from './api.js';
 
 export function createCalls(ctx) {
   let sb = null;
@@ -28,13 +26,16 @@ export function createCalls(ctx) {
   let mini = false;
   let pendingIce = [];
   let makingOffer = false;
+  let ringTimeout = null;
 
   /* ---- the realtime client ------------------------------------------- */
   function client() {
     if (sb) return sb;
     const make = window.supabase && window.supabase.createClient;
     if (!make) throw new Error('the call library did not load');
-    sb = make(SB_URL, SB_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+    /* the same backend the rest of the app talks to, so a base override in a
+       test is honoured here too */
+    sb = make(apiBase(), SUPABASE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
     const session = ctx.api.session;
     if (session && session.access_token && sb.realtime && sb.realtime.setAuth) {
       sb.realtime.setAuth(session.access_token);
@@ -269,7 +270,9 @@ export function createCalls(ctx) {
     makingOffer = true;
     const offer = await pc.createOffer();
     await pc.setLocalDescription(offer);
-    ch.send('offer', { sdp: pc.localDescription, kind: call.kind });
+    /* plain values only: an RTCSessionDescription is not something every
+       transport can carry, and the broadcast channel is JSON under the hood */
+    ch.send('offer', { sdp: { type: pc.localDescription.type, sdp: pc.localDescription.sdp }, kind: call.kind });
     makingOffer = false;
   }
 
@@ -280,7 +283,7 @@ export function createCalls(ctx) {
     pendingIce = [];
     const answer = await pc.createAnswer();
     await pc.setLocalDescription(answer);
-    ch.send('answer', { sdp: pc.localDescription });
+    ch.send('answer', { sdp: { type: pc.localDescription.type, sdp: pc.localDescription.sdp } });
   }
 
   async function handleAnswer(payload) {
@@ -346,6 +349,9 @@ export function createCalls(ctx) {
     }
     camOn = kind === 'video';
     micOn = true;
+    /* the caller has to have its peer connection before the answer comes back:
+       the offer is made from it the moment the other side accepts */
+    makePC();
     paint();
     ch = openChannel(id);
     wireChannel();
@@ -358,6 +364,14 @@ export function createCalls(ctx) {
       teardown();
       return;
     }
+    /* nobody answers: the caller is told, rather than ringing forever */
+    ringTimeout = setTimeout(() => {
+      if (call && call.id === id && call.state === 'ringing') {
+        setState('missed');
+        try { client().from('calls').update({ status: 'missed' }).eq('id', id); } catch (e) {}
+        closeSoon(1200);
+      }
+    }, 45000);
   }
 
   async function incoming(row) {
@@ -401,13 +415,18 @@ export function createCalls(ctx) {
     }
     const id = call.id;
     const status = reason === 'declined' ? 'declined' : 'ended';
-    try {
-      client().from('calls').update({ status }).eq('id', id);
-    } catch (e) {}
+    /* the builder is lazy: without the await nothing is sent at all */
+    (async () => {
+      try {
+        await client().from('calls').update({ status }).eq('id', id);
+      } catch (e) {}
+    })();
     closeSoon(700);
   }
 
   function teardown() {
+    clearTimeout(ringTimeout);
+    ringTimeout = null;
     clearInterval(tick);
     tick = null;
     startedAt = 0;
@@ -475,8 +494,10 @@ export function createCalls(ctx) {
 
   /* ---- hearing a ring ------------------------------------------------ */
   function listen() {
-    if (typeof window.__hushSignal === 'object' && window.__hushSignal) {
-      if (typeof window.__hushSignal.onRing === 'function') window.__hushSignal.onRing((row) => incoming(row));
+    /* a test harness can hand in its own ring feed, the same way it hands in
+       the channel, so two tabs on one machine can ring each other */
+    if (window.__hushSignal && typeof window.__hushSignal.onRing === 'function') {
+      window.__hushSignal.onRing((row) => incoming(row));
       return;
     }
     try {
@@ -488,8 +509,12 @@ export function createCalls(ctx) {
       c.on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'calls', filter: 'callee=eq.' + ctx.me.id }, (p) => {
         const row = p && p.new;
         if (!row || !call || row.id !== call.id) return;
-        if (call.state === 'ringing' && row.status === 'ended') {
+        if (call.state === 'ringing' && (row.status === 'ended' || row.status === 'missed')) {
           setState('missed');
+          closeSoon(900);
+        }
+        if (call.state === 'ringing' && row.status === 'declined') {
+          setState('declined');
           closeSoon(900);
         }
       });
