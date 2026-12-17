@@ -745,3 +745,10 @@ header.chat .who .sub { font-size: 11.5px; color: var(--tx2); margin-top: 1px; }
   overscroll-behavior: contain;
   padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
 }
+
+/* The one height that was wrong: a flex child defaults to min-height: auto, so
+   a long list grew past the screen instead of scrolling inside it. That is why
+   settings looked empty on a phone and its last row sat behind the bar, while a
+   desktop window tall enough to hold it looked fine. */
+.list { min-height: 0; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.pbody { min-height: 0; }
