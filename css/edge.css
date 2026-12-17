@@ -685,3 +685,15 @@ header.chat .who .sub { font-size: 11.5px; color: var(--tx2); margin-top: 1px; }
 .pdotbig.away { background: transparent; box-shadow: inset 0 0 0 2px #fbbf24; }
 .pdotbig.dnd { background: #ff4d4d; }
 .pdotbig.offline { background: transparent; box-shadow: inset 0 0 0 2px var(--line2); }
+
+/* the recovery question sheet: the questions are the choices, the answer is
+   typed under them */
+.rsheet { max-height: 78vh; display: flex; flex-direction: column; }
+.rqlist { padding: 4px 16px 10px; overflow: auto; }
+.rq { display: block; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid var(--hair);
+  padding: 12px 4px; font: inherit; font-size: 14px; color: var(--tx); }
+.rq:first-child { border-top: 0; }
+.rq.on { color: var(--acc); }
+.rqown input, .rqans input { width: 100%; background: var(--fill); border: 1px solid var(--line2);
+  border-radius: 10px; padding: 12px; font: inherit; font-size: 14px; color: var(--tx); margin-top: 10px; }
+.rqans { padding-bottom: 6px; }
