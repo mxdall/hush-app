@@ -386,6 +386,11 @@ export function createApi({ url = baseUrl(), key = SUPABASE_KEY, fetchImpl = def
       );
     },
 
+    /* which stories this account has already seen, from the server, so a story
+       watched on one device is not new on the next */
+    storyViews(viewer) {
+      return api.select('story_views', 'select=story_id&viewer=eq.' + encodeURIComponent(viewer));
+    },
     markStorySeen(storyId, viewer) {
       return api.insert('story_views', { story_id: storyId, viewer });
     },
