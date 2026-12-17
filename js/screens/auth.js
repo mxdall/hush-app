@@ -62,6 +62,15 @@ function ready(btn) {
 }
 function say(el, msg, bad) {
   const box = el.querySelector('.amsg');
+  /* if the last session ended on its own, say why instead of looking like a
+     fresh sign-in for no reason */
+  try {
+    if (sessionStorage.getItem('hush-session-ended')) {
+      sessionStorage.removeItem('hush-session-ended');
+      box.textContent = 'your session ended. sign in again.';
+      if (sessionStorage.getItem('hush-draft-profile')) box.textContent += ' your edit is still here.';
+    }
+  } catch (e) {}
   box.textContent = msg || '';
   box.classList.toggle('bad', !!bad);
 }
