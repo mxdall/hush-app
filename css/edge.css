@@ -887,3 +887,18 @@ header.chat .who .sub { font-size: 11.5px; color: var(--tx2); margin-top: 1px; }
 /* the sheet's own title was 2.18:1 against the sheet on the darkest theme,
    under the row it labels. Small uppercase text needs 4.5:1. */
 .wallsheet .whead { color: var(--tx); opacity: .72; }
+
+/* mute and archive: the mark beside a name in the list, the archived entry at
+   the top of the list, and the rows of the thread menu */
+.row .muteico { display: inline-flex; color: var(--dim); margin-left: 5px; vertical-align: -2px; }
+.row .muteico svg { width: 11px; height: 11px; }
+.row.archrow .archnum { display: flex; align-items: center; justify-content: center;
+  font-size: 11px; color: var(--tx2); border: 1px solid var(--line2); }
+.row.archrow .chev { color: var(--dim); font-size: 15px; }
+.wallsheet .mopt {
+  display: flex; align-items: center; width: 100%; background: transparent; border: 0;
+  font: inherit; font-size: 14px; color: var(--tx); text-align: left;
+  padding: 15px 20px; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.wallsheet .mopt + .mopt { border-top: 1px solid var(--hair); }
+.wallsheet .mopt:active { background: rgba(255,255,255,.05); }
