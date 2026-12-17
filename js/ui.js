@@ -1,6 +1,6 @@
 /* Small DOM helpers. No framework: the design is markup, so the code builds
    markup and attaches one listener where it is needed. */
-import { ICON } from './icons.js';
+import { ICON } from './icons.js?b=63b01d9a3f';
 
 export function h(html) {
   const t = document.createElement('template');
@@ -75,17 +75,21 @@ export function avatar(profile, { big = false, cls = '' } = {}) {
   const url = profile && (profile.avatar_url || '');
   const name = (profile && (profile.display_name || profile.username)) || '';
   const klass = (big ? 'avbig' : 'av') + (cls ? ' ' + cls : '');
+  const tone = toneFor(profile && profile.id ? profile.id : name);
+  const letter = esc(initial(name || '?'));
+  /* the tone and the letter are always there, underneath the picture: when a
+     picture fails to load the disc shows the person, never an empty circle */
+  const base =
+    '<div class="' + klass + ' tone" style="--tone:' + tone.bg + ';--tone-ink:' + tone.ink + '"' +
+    ' data-initial="' + letter + '">' + letter;
   if (url) {
     return (
-      '<div class="' + klass + ' has-img"><img loading="lazy" src="' + esc(url) + '" alt="' +
-      esc(name) + '" onerror="this.parentNode.classList.remove(\'has-img\');this.remove()"></div>'
+      base + '<img loading="lazy" src="' + esc(url) + '" alt="' + esc(name) +
+      '" onerror="var d=this.parentNode;d.classList.remove(\'has-img\');this.remove();' +
+      'd.textContent=d.dataset.initial||\'?\'"></div>'
     );
   }
-  const tone = toneFor(profile && profile.id ? profile.id : name);
-  return (
-    '<div class="' + klass + ' tone" style="--tone:' + tone.bg + ';--tone-ink:' + tone.ink + '">' +
-    esc(initial(name || '?')) + '</div>'
-  );
+  return base + '</div>';
 }
 
 /* Six fixed tones, each with its own ink so the letter always reads. A person
