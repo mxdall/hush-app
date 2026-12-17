@@ -6,9 +6,9 @@
    on 443 first, because Egyptian networks drop UDP.
 
    Nothing here rings a closed app. That needs push, and it is not this file. */
-import { h, icon, esc, toast, avatar } from './ui.js?b=ff376cc57b';
-import { iceConfig } from './rtc.js?b=ff376cc57b';
-import { SUPABASE_KEY, apiBase } from './api.js?b=ff376cc57b';
+import { h, icon, esc, toast, avatar } from './ui.js?b=58cfafcddf';
+import { iceConfig } from './rtc.js?b=58cfafcddf';
+import { SUPABASE_KEY, apiBase } from './api.js?b=58cfafcddf';
 
 export function createCalls(ctx) {
   let sb = null;
