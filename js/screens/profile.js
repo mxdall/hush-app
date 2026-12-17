@@ -1,11 +1,11 @@
 /* Your profile, and editing it.
    Everything shown comes from the profiles row and the device: no counts are
    invented, and a number that cannot be read is left out rather than guessed. */
-import { h, icon, esc, initial, toast, avatar } from '../ui.js?b=58cfafcddf';
-import * as theme from '../theme.js?b=58cfafcddf';
-import * as recovery from '../recovery.js?b=58cfafcddf';
-import * as owner from '../owner.js?b=58cfafcddf';
-import { compressImage, pickFile, stamp } from '../image.js?b=58cfafcddf';
+import { h, icon, esc, initial, toast, avatar } from '../ui.js?b=37469eb326';
+import * as theme from '../theme.js?b=37469eb326';
+import * as recovery from '../recovery.js?b=37469eb326';
+import * as owner from '../owner.js?b=37469eb326';
+import { compressImage, avatarSquare, pickFile, stamp } from '../image.js?b=37469eb326';
 
 const SVG = /^<span[^>]*>|<\/span>$/g;
 
@@ -135,7 +135,11 @@ export function profile(ctx) {
     const wrap = kind === 'avatar' ? el.querySelector('#avwrap') : el.querySelector('#banner');
     wrap.classList.add('busy');
     try {
-      const blob = await compressImage(file, kind === 'avatar' ? { max: 512, quality: 0.86 } : { max: 1600, quality: 0.8 });
+      /* an avatar is stored already square, framed where a face sits, so the
+         disc never has to crop a tall photo down to a patch of it */
+      const blob = kind === 'avatar'
+        ? await avatarSquare(file)
+        : await compressImage(file, { max: 1600, quality: 0.8 });
       const ext = blob.type === 'image/png' ? 'png' : 'jpg';
       /* the storage policy allows a write only under a folder named after the
          account, so the path starts with the id, the way the old client's did */
@@ -396,7 +400,11 @@ export function edit(ctx) {
     const file = await pickFile({ accept: 'image/*' });
     if (!file) return;
     try {
-      const blob = await compressImage(file, kind === 'avatar' ? { max: 512, quality: 0.86 } : { max: 1600, quality: 0.8 });
+      /* an avatar is stored already square, framed where a face sits, so the
+         disc never has to crop a tall photo down to a patch of it */
+      const blob = kind === 'avatar'
+        ? await avatarSquare(file)
+        : await compressImage(file, { max: 1600, quality: 0.8 });
       const ext = blob.type === 'image/png' ? 'png' : 'jpg';
       /* the storage policy allows a write only under a folder named after the
          account, so the path starts with the id, the way the old client's did */
