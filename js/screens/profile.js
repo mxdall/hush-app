@@ -115,7 +115,7 @@ export function profile(ctx) {
     }
     const name = (row && (row.display_name || row.username)) || ctx.me.name || '';
     await owner.load(ctx, [ctx.me.id]);
-    el.querySelector('#name').innerHTML = esc(name) + owner.badge(ctx.me.id);
+    el.querySelector('#name').innerHTML = '<span class="nmt">' + esc(name) + '</span>' + owner.badge(ctx.me.id);
     el.querySelector('#handle').textContent = row ? joined(row.created_at) : '';
     const wrap = el.querySelector('#avwrap');
     wrap.innerHTML = avatar(row || { username: name }, { big: true });
