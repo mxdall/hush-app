@@ -485,7 +485,8 @@ export function thread(ctx, params) {
             toast('you blocked them. unblock to call.');
             return;
           }
-          toast('calls are not built yet. this is the next piece.');
+          const kind = b.dataset.act === 'video' ? 'video' : 'audio';
+          if (ctx.calls) ctx.calls.start(peer, kind);
         });
       }
     });
