@@ -1,22 +1,22 @@
 /* Hush: boot, session, routes. */
-import { createApi, kindOf, KIND_WORDS } from './api.js?b=9bac5e8a8d';
-import { createStore, idbAdapter } from './store.js?b=9bac5e8a8d';
-import { createSync } from './sync.js?b=9bac5e8a8d';
-import { createRouter } from './router.js?b=9bac5e8a8d';
-import * as authScreens from './screens/auth.js?b=9bac5e8a8d';
-import * as chatScreens from './screens/chats.js?b=9bac5e8a8d';
-import * as profileScreens from './screens/profile.js?b=9bac5e8a8d';
-import * as peopleScreens from './screens/people.js?b=9bac5e8a8d';
-import * as settingsScreens from './screens/settings.js?b=9bac5e8a8d';
-import * as personScreens from './screens/person.js?b=9bac5e8a8d';
-import * as firstRun from './screens/firstrun.js?b=9bac5e8a8d';
-import * as feedScreens from './screens/feed.js?b=9bac5e8a8d';
-import * as storyScreens from './screens/stories.js?b=9bac5e8a8d';
-import { toast, tabbar, icon } from './ui.js?b=9bac5e8a8d';
-import * as theme from './theme.js?b=9bac5e8a8d';
-import { createBanner } from './banner.js?b=9bac5e8a8d';
-import { createCalls } from './calls.js?b=9bac5e8a8d';
-import * as groupScreens from './screens/groups.js?b=9bac5e8a8d';
+import { createApi, kindOf, KIND_WORDS } from './api.js?b=1fd4da0a1f';
+import { createStore, idbAdapter } from './store.js?b=1fd4da0a1f';
+import { createSync } from './sync.js?b=1fd4da0a1f';
+import { createRouter } from './router.js?b=1fd4da0a1f';
+import * as authScreens from './screens/auth.js?b=1fd4da0a1f';
+import * as chatScreens from './screens/chats.js?b=1fd4da0a1f';
+import * as profileScreens from './screens/profile.js?b=1fd4da0a1f';
+import * as peopleScreens from './screens/people.js?b=1fd4da0a1f';
+import * as settingsScreens from './screens/settings.js?b=1fd4da0a1f';
+import * as personScreens from './screens/person.js?b=1fd4da0a1f';
+import * as firstRun from './screens/firstrun.js?b=1fd4da0a1f';
+import * as feedScreens from './screens/feed.js?b=1fd4da0a1f';
+import * as storyScreens from './screens/stories.js?b=1fd4da0a1f';
+import { toast, tabbar, icon } from './ui.js?b=1fd4da0a1f';
+import * as theme from './theme.js?b=1fd4da0a1f';
+import { createBanner } from './banner.js?b=1fd4da0a1f';
+import { createCalls } from './calls.js?b=1fd4da0a1f';
+import * as groupScreens from './screens/groups.js?b=1fd4da0a1f';
 
 /* The Android wrapper reads this exact key and expects { access_token,
    refresh_token, expires_at, user } as JSON, re-reading it every fifteen
