@@ -4,7 +4,7 @@
    this file needs a schema change. */
 import { icon, esc } from './ui.js';
 
-const EMOJI = ['❤️', '😂', '😮', '😢', '👍', '🙏'];
+const EMOJI = ['❤️', '😂', '😮', '😢', '👍', '😡'];
 
 function sheet(html) {
   const old = document.querySelector('.sheetwrap');
