@@ -2,20 +2,58 @@
    Both read the device first and never wait on the network to show something.
    Sending is optimistic: the message appears at once as pending, the queue
    takes it out, and the row swaps to sent when the server answers. */
-import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js?b=11c0baa62c';
-import * as msgactions from '../msgactions.js?b=11c0baa62c';
-import { mountStories } from './stories.js?b=11c0baa62c';
-import { compressImage, pickFile, stamp as tick } from '../image.js?b=11c0baa62c';
-import * as wallpapers from '../wallpapers.js?b=11c0baa62c';
-import { groupAvatar } from './groups.js?b=11c0baa62c';
-import * as presence from '../presence.js?b=11c0baa62c';
-import * as owner from '../owner.js?b=11c0baa62c';
+import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js?b=f6d3e1c512';
+import * as msgactions from '../msgactions.js?b=f6d3e1c512';
+import { mountStories } from './stories.js?b=f6d3e1c512';
+import { compressImage, pickFile, stamp as tick } from '../image.js?b=f6d3e1c512';
+import * as wallpapers from '../wallpapers.js?b=f6d3e1c512';
+import { groupAvatar } from './groups.js?b=f6d3e1c512';
+import * as presence from '../presence.js?b=f6d3e1c512';
+import * as owner from '../owner.js?b=f6d3e1c512';
+
+/* the thread menu's glyph, chosen from what the icon set actually has */
+const MENU_ICON = 'dots';
 
 /* one presence timer for the thread on screen, replaced on every open */
 let presenceTimer = null;
 
 
-function row(chat, profile, name) {
+/* Chat preferences: muted_until and archived_at, one row per chat, the same
+   table the old client wrote to (user_id, peer, muted_until, archived_at).
+   Held in memory and mirrored on the device, so the mute mark is still there
+   on a cold start with no network. */
+let prefs = new Map();
+let showArchived = false;
+function prefFor(peer) { return prefs.get(peer) || {}; }
+function isMuted(peer) {
+  const u = prefFor(peer).muted_until;
+  return !!u && new Date(u).getTime() > Date.now();
+}
+function isArchived(peer) { return !!prefFor(peer).archived_at; }
+async function loadPrefs(ctx) {
+  try {
+    const rows = await ctx.api.prefs(ctx.me.id);
+    prefs = new Map((rows || []).map((r) => [r.peer, r]));
+    await ctx.store.setMeta('chatPrefs', rows || []);
+  } catch (e) {
+    const cached = (await ctx.store.getMeta('chatPrefs', [])) || [];
+    prefs = new Map(cached.map((r) => [r.peer, r]));
+  }
+}
+async function savePref(ctx, peer, patch) {
+  const cur = prefFor(peer);
+  prefs.set(peer, Object.assign({}, cur, patch, { peer }));   /* paint at once */
+  try {
+    await ctx.api.setPref(ctx.me.id, peer, patch);
+    await ctx.store.setMeta('chatPrefs', Array.from(prefs.values()));
+    return true;
+  } catch (e) {
+    prefs.set(peer, cur);                           /* put it back if refused */
+    throw e;
+  }
+}
+
+function row(chat, profile, name, muted) {
   const last = chat.last || {};
   const words = { image: 'photo', photo: 'photo', video: 'video', voice: 'voice note', audio: 'voice note', file: 'file' };
   const body = last.deleted_at
@@ -27,7 +65,9 @@ function row(chat, profile, name) {
     // is open. Renaming it silently kills notifications.
     '<div class="row" data-peer="' + esc(chat.peer) + '">' +
     '<span class="avwrap">' + avatar(profile, { cls: 'row-av' }) + presence.dot(profile && profile.presence) + '</span>' +
-    '<div class="mid"><div class="nm"><span class="nmt">' + esc(name) + '</span>' + owner.badge(profile && profile.id) + '</div>' +
+    '<div class="mid"><div class="nm"><span class="nmt">' + esc(name) + '</span>' +
+    (muted ? '<span class="muteico" aria-label="muted">' + icon('mute') + '</span>' : '') +
+    owner.badge(profile && profile.id) + '</div>' +
     '<div class="ms">' + esc(body) + '</div></div>' +
     '<span class="right"><div class="tm">' + esc(stamp(last.created_at)) + '</div>' +
     (chat.unread ? '<div class="badge">' + chat.unread + '</div>' : '') +
@@ -35,12 +75,13 @@ function row(chat, profile, name) {
   );
 }
 
-function groupRow(chat, group, who, name, bodyText) {
+function groupRow(chat, group, who, name, bodyText, muted) {
   const last = chat.last || {};
   return (
     '<div class="row" data-peer="' + esc(chat.peer) + '" data-group="' + esc(chat.group) + '">' +
     groupAvatar(group, { cls: 'row-av' }) +
-    '<div class="mid"><div class="nm">' + esc(name) + '</div>' +
+    '<div class="mid"><div class="nm">' + esc(name) +
+    (muted ? '<span class="muteico" aria-label="muted">' + icon('mute') + '</span>' : '') + '</div>' +
     '<div class="ms">' + (who ? '<span class="snd">' + esc(who) + ': </span>' : '') + esc(bodyText) + '</div></div>' +
     '<span class="right"><div class="tm">' + esc(stamp(last.created_at)) + '</div>' +
     (chat.unread ? '<div class="badge">' + chat.unread + '</div>' : '') +
@@ -76,8 +117,13 @@ export function chatlist(ctx) {
   }
 
   async function render() {
-    const chats = await ctx.store.chats(ctx.me.id);
-    if (!chats.length) {
+    const all = await ctx.store.chats(ctx.me.id);
+    await loadPrefs(ctx);
+    const archivedCount = all.filter((c) => isArchived(c.peer)).length;
+    /* archived chats leave the list, the way the old app hid them, and come
+       back behind their own entry at the top */
+    const chats = all.filter((c) => showArchived || !isArchived(c.peer));
+    if (!all.length) {
       list.innerHTML = '<div class="empty">no chats yet. find someone in friends.</div>';
       return;
     }
@@ -99,16 +145,39 @@ export function chatlist(ctx) {
           : c.last && c.last.attachment_type
           ? { image: 'photo', photo: 'photo', video: 'video', voice: 'voice note', audio: 'voice note' }[String(c.last.attachment_type).toLowerCase()] || 'attachment'
           : '';
-        rows.push(groupRow(c, group, who, group.name, String(body).slice(0, 90)));
+        rows.push(groupRow(c, group, who, group.name, String(body).slice(0, 90), isMuted(c.peer)));
         continue;
       }
       const person = await personFor(c.peer);
-      rows.push(row(c, person.row, person.name));
+      rows.push(row(c, person.row, person.name, isMuted(c.peer)));
     }
     await owner.load(ctx, chats.map((c) => c.peer));
+    if (archivedCount) {
+      rows.unshift(
+        '<div class="row archrow" data-arch="1">' +
+          '<span class="avwrap"><span class="row-av archnum">' + archivedCount + '</span></span>' +
+          '<div class="mid"><div class="nm"><span class="nmt">archived</span></div>' +
+          '<div class="ms">' + archivedCount + (archivedCount === 1 ? ' chat' : ' chats') +
+          (showArchived ? ' shown' : '') + '</div></div>' +
+          '<span class="right"><span class="chev">' + (showArchived ? '\u2304' : '\u203a') + '</span></span>' +
+        '</div>'
+      );
+    }
+    if (!rows.length) {
+      list.innerHTML = '<div class="empty">no chats yet. find someone in friends.</div>';
+      return;
+    }
     list.innerHTML = rows.join('');
+    const archRow = list.querySelector('[data-arch]');
+    if (archRow) {
+      archRow.addEventListener('click', () => {
+        showArchived = !showArchived;
+        render();
+      });
+    }
     list.querySelectorAll('.row').forEach((r) => {
       r.addEventListener('click', (e) => {
+        if (r.dataset.arch) return;
         if (r.dataset.group) {
           const group = groupById.get(r.dataset.group);
           return ctx.go('thread', { group: r.dataset.group, name: group ? group.name : 'group' });
@@ -344,6 +413,7 @@ export function thread(ctx, params) {
       '<span class="icon" data-act="call">' + icon('call') + '</span>' +
       '<span class="icon" data-act="video">' + icon('video') + '</span>' +
       '<span class="icon" data-act="wall">' + icon('theme') + '</span>' +
+      '<span class="icon" data-act="menu">' + icon(MENU_ICON) + '</span>' +
       '</span>' +
       '</header>' +
       '<div class="threadbg" id="threadbg"></div>' +
@@ -631,6 +701,46 @@ export function thread(ctx, params) {
     });
   }
   pinbar.addEventListener('click', pinsSheet);
+
+  /* the chat menu, where the old app kept mute and archive: mute is eight
+     hours at a time, and archiving takes the chat out of the list */
+  function menuSheet() {
+    const old = document.querySelector('.sheetwrap');
+    if (old) old.remove();
+    const muted = isMuted(peer);
+    const archived = isArchived(peer);
+    const sheet = h(
+      '<div class="sheetwrap"><div class="scrim" data-close="1"></div><div class="sheet wallsheet">' +
+        '<div class="micro whead">' + esc(groupId ? group.name : peerName) + '</div>' +
+        '<button class="mopt" data-pref="mute">' + (muted ? 'unmute notifications' : 'mute for 8 hours') + '</button>' +
+        '<button class="mopt" data-pref="archive">' + (archived ? 'unarchive chat' : 'archive chat') + '</button>' +
+        '</div></div>'
+    );
+    document.body.appendChild(sheet);
+    sheet.addEventListener('click', async (ev) => {
+      if (ev.target === sheet || ev.target.closest('[data-close]')) return sheet.remove();
+      const b = ev.target.closest('[data-pref]');
+      if (!b) return;
+      const which = b.dataset.pref;
+      sheet.remove();
+      const now = Date.now();
+      const patch = which === 'mute'
+        ? { muted_until: muted ? null : new Date(now + 8 * 3600 * 1000).toISOString() }
+        : { archived_at: archived ? null : new Date(now).toISOString() };
+      try {
+        await savePref(ctx, peer, patch);
+        if (which === 'mute') toast(patch.muted_until ? 'muted for 8 hours' : 'notifications back on');
+        else {
+          toast(patch.archived_at ? 'archived' : 'unarchived');
+          if (patch.archived_at) ctx.go('chats');
+        }
+      } catch (e) {
+        toast(e.status === 0 ? 'no connection. try again when you are back.' : 'could not save that');
+      }
+    });
+  }
+  el.querySelector('[data-act=menu]').addEventListener('click', menuSheet);
+  loadPrefs(ctx);
 
   async function render({ keepScroll = false } = {}) {
     const stick = keepScroll ? atBottom() : true;
