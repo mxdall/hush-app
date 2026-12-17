@@ -316,10 +316,9 @@ export function thread(ctx, params) {
       '<span class="who"><span class="nm">' + esc(groupId ? group.name : peerName) + '</span>' +
       (groupId ? '<span class="sub" id="gsub"></span>' : '') + '</span>' +
       '<span class="acts">' +
-      (groupId
-        ? '<span class="icon" data-act="wall">' + icon('theme') + '</span>'
-        : '<span class="icon" data-act="call">' + icon('call') + '</span><span class="icon" data-act="video">' + icon('video') + '</span>' +
-          '<span class="icon" data-act="wall">' + icon('theme') + '</span>') +
+      '<span class="icon" data-act="call">' + icon('call') + '</span>' +
+      '<span class="icon" data-act="video">' + icon('video') + '</span>' +
+      '<span class="icon" data-act="wall">' + icon('theme') + '</span>' +
       '</span>' +
       '</header>' +
       '<div class="threadbg" id="threadbg"></div>' +
@@ -486,7 +485,9 @@ export function thread(ctx, params) {
             return;
           }
           const kind = b.dataset.act === 'video' ? 'video' : 'audio';
-          if (ctx.calls) ctx.calls.start(peer, kind);
+          if (!ctx.calls) return;
+          if (groupId) ctx.calls.startGroup(groupId, kind);
+          else ctx.calls.start(peer, kind);
         });
       }
     });
@@ -831,6 +832,23 @@ export function thread(ctx, params) {
      it is marked seen on the way in. Without this the chat list kept its old
      count and its old preview: the thread showed the message, the list behind
      it still said four unread. */
+  /* someone started a call in this group: say so here, with one tap in */
+  if (groupId && ctx.bus) {
+    ctx.bus.on('gcall', (p) => {
+      if (!p || p.groupId !== groupId) return;
+      if (el.querySelector('.gcallbar')) return;
+      const bar = h(
+        '<div class="gcallbar"><span class="gdot"></span><span class="gtxt">a group call started</span>' +
+        '<button class="mini join">join</button></div>'
+      );
+      bar.querySelector('.join').addEventListener('click', () => {
+        bar.remove();
+        if (ctx.calls) ctx.calls.joinGroup({ id: p.id, groupId: p.groupId, kind: p.kind, title: p.title });
+      });
+      el.querySelector('.composer').before(bar);
+      list.scrollTop = list.scrollHeight;
+    });
+  }
   const onSync = async () => {
     await render({ keepScroll: true });
     try {
