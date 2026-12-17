@@ -31,6 +31,10 @@ const defaultFetch = (...args) => fetch(...args);
 
 /* A stand-in backend for tests: `?api=http://127.0.0.1:8099` points the same
    code at a local server. Without it the app talks to the real project. */
+export function apiBase() {
+  return baseUrl();
+}
+
 function baseUrl() {
   if (typeof window === 'undefined') return SUPABASE_URL;
   const q = new URLSearchParams(window.location.search).get('api');
