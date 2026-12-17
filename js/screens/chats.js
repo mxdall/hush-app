@@ -24,7 +24,7 @@ function row(chat, profile, name) {
     // is open. Renaming it silently kills notifications.
     '<div class="row" data-peer="' + esc(chat.peer) + '">' +
     '<span class="avwrap">' + avatar(profile, { cls: 'row-av' }) + presence.dot(profile && profile.presence) + '</span>' +
-    '<div class="mid"><div class="nm">' + esc(name) + owner.badge(profile && profile.id) + '</div>' +
+    '<div class="mid"><div class="nm"><span class="nmt">' + esc(name) + '</span>' + owner.badge(profile && profile.id) + '</div>' +
     '<div class="ms">' + esc(body) + '</div></div>' +
     '<span class="right"><div class="tm">' + esc(stamp(last.created_at)) + '</div>' +
     (chat.unread ? '<div class="badge">' + chat.unread + '</div>' : '') +
