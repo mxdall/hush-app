@@ -90,7 +90,7 @@ function wireCommon(el, ctx) {
 export function signin(ctx) {
   const el = h(
     page({
-      title: 'sign in 470191',
+      title: 'sign in',
       fields: field({ at: '@', placeholder: 'username', name: 'username' }) +
         field({ placeholder: 'password', type: 'password', eye: true, name: 'password' }),
       links:
