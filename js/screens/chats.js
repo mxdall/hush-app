@@ -2,14 +2,14 @@
    Both read the device first and never wait on the network to show something.
    Sending is optimistic: the message appears at once as pending, the queue
    takes it out, and the row swaps to sent when the server answers. */
-import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js?b=d3a4984995';
-import * as msgactions from '../msgactions.js?b=d3a4984995';
-import { mountStories } from './stories.js?b=d3a4984995';
-import { compressImage, pickFile, stamp as tick } from '../image.js?b=d3a4984995';
-import * as wallpapers from '../wallpapers.js?b=d3a4984995';
-import { groupAvatar } from './groups.js?b=d3a4984995';
-import * as presence from '../presence.js?b=d3a4984995';
-import * as owner from '../owner.js?b=d3a4984995';
+import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js?b=6996331b7b';
+import * as msgactions from '../msgactions.js?b=6996331b7b';
+import { mountStories } from './stories.js?b=6996331b7b';
+import { compressImage, pickFile, stamp as tick } from '../image.js?b=6996331b7b';
+import * as wallpapers from '../wallpapers.js?b=6996331b7b';
+import { groupAvatar } from './groups.js?b=6996331b7b';
+import * as presence from '../presence.js?b=6996331b7b';
+import * as owner from '../owner.js?b=6996331b7b';
 
 /* the thread menu's glyph, chosen from what the icon set actually has */
 const MENU_ICON = 'dots';
@@ -448,6 +448,14 @@ export function thread(ctx, params) {
   el.insertBefore(pinbar, threadwrap);
   let pinned = [];
 
+  /* a group is read one channel at a time, the way the old app did it, and
+     the strip under the header is where you move between them */
+  let channels = [];
+  let activeChannelId = null;
+  const pinsFor = new Map();
+  const chstrip = h('<div class="chstrip" id="chstrip" hidden></div>');
+  if (groupId) el.insertBefore(chstrip, pinbar);
+
   const list = el.querySelector('#thread');
   const input = el.querySelector('#text');
   const send = el.querySelector('#send');
@@ -706,9 +714,14 @@ export function thread(ctx, params) {
       const b = ev.target.closest('[data-unpin]');
       if (!b) return;
       try {
-        await ctx.api.setMark(b.dataset.unpin, ctx.me.id, 'pin', false);
-        pinned = pinned.filter((m) => m.id !== b.dataset.unpin);
-        paintPins();
+        if (groupId) {
+          await ctx.api.pinMessage(b.dataset.unpin, false);
+          await loadChannelPins();
+        } else {
+          await ctx.api.setMark(b.dataset.unpin, ctx.me.id, 'pin', false);
+          pinned = pinned.filter((m) => m.id !== b.dataset.unpin);
+          paintPins();
+        }
         sheet.remove();
         toast('unpinned');
       } catch (e) {
@@ -717,6 +730,190 @@ export function thread(ctx, params) {
     });
   }
   pinbar.addEventListener('click', pinsSheet);
+
+  /* ---- channels ------------------------------------------------------- */
+  function paintChstrip() {
+    if (!groupId || !channels.length) { chstrip.hidden = true; chstrip.innerHTML = ''; return; }
+    chstrip.hidden = false;
+    chstrip.innerHTML = channels
+      .map((c) =>
+        '<button class="chchip' + (c.id === activeChannelId ? ' on' : '') + (c.locked ? ' locked' : '') + '" data-ch="' + esc(c.id) + '">' +
+        '<span class="chhash">' + (c.locked ? icon('lock').replace(/^<span[^>]*>|<\/span>$/g, '') : '#') + '</span>' +
+        '<span class="chname">' + esc(c.name) + '</span>' +
+        (pinsFor.get(c.id) ? '<span class="chpins">' + pinsFor.get(c.id) + '</span>' : '') +
+        '</button>'
+      )
+      .join('') +
+      '<button class="chadd" data-ch-new="1" aria-label="new channel">+</button>';
+    const on = chstrip.querySelector('.chchip.on');
+    if (on) chstrip.scrollLeft = Math.max(0, on.offsetLeft - 40);
+  }
+
+  async function loadChannelPins() {
+    if (!activeChannelId) { pinned = []; paintPins(); return; }
+    try {
+      const rows = await ctx.api.channelPins(activeChannelId);
+      pinned = Array.isArray(rows) ? rows : [];
+      pinsFor.set(activeChannelId, pinned.length);
+    } catch (e) {
+      pinned = [];
+    }
+    paintPins();
+    paintChstrip();
+  }
+
+  async function loadChannels(prefer) {
+    if (!groupId) return;
+    try {
+      const list = await ctx.api.groupChannelsFor(groupId);
+      channels = Array.isArray(list) ? list : [];
+    } catch (e) {
+      channels = [];
+    }
+    const saved = prefer || localStorage.getItem('hush.channel.' + groupId);
+    const open =
+      channels.find((c) => c.id === saved && !c.locked) ||
+      channels.find((c) => !c.locked) ||
+      channels[0] ||
+      null;
+    activeChannelId = open ? open.id : null;
+    if (open) localStorage.setItem('hush.channel.' + groupId, open.id);
+    paintChstrip();
+    await loadChannelPins();
+  }
+
+  async function switchChannel(id) {
+    const c = channels.find((x) => x.id === id);
+    if (!c || c.id === activeChannelId) return;
+    if (c.locked) { toast('that channel is for other roles.'); return; }
+    activeChannelId = id;
+    localStorage.setItem('hush.channel.' + groupId, id);
+    await loadChannelPins();
+    paintChstrip();
+    await render();
+  }
+
+  /* one small sheet for a name, the way the old app asked for one */
+  function askName(title, value, onOk) {
+    const old = document.querySelector('.sheetwrap');
+    if (old) old.remove();
+    const sheet = h(
+      '<div class="sheetwrap"><div class="scrim" data-close="1"></div><div class="sheet wallsheet">' +
+        '<div class="micro whead">' + esc(title) + '</div>' +
+        '<input class="askin" id="askin" type="text" value="' + esc(value || '') + '" placeholder="name" autocomplete="off">' +
+        '<button class="mopt" data-ok="1">save</button>' +
+        '</div></div>'
+    );
+    document.body.appendChild(sheet);
+    const input = sheet.querySelector('#askin');
+    const go = async () => {
+      const v = input.value.trim();
+      if (!v) { toast('give the channel a name.'); return; }
+      sheet.remove();
+      await onOk(v);
+    };
+    sheet.addEventListener('click', (ev) => {
+      if (ev.target === sheet || ev.target.closest('[data-close]')) return sheet.remove();
+      if (ev.target.closest('[data-ok]')) go();
+    });
+    input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); go(); } });
+    setTimeout(() => input.focus(), 60);
+  }
+
+  function confirmSheet(text, onYes) {
+    const old = document.querySelector('.sheetwrap');
+    if (old) old.remove();
+    const sheet = h(
+      '<div class="sheetwrap"><div class="scrim" data-close="1"></div><div class="sheet wallsheet">' +
+        '<div class="micro whead">' + esc(text) + '</div>' +
+        '<button class="mopt" data-yes="1">delete</button>' +
+        '<button class="mopt" data-close="1">cancel</button>' +
+        '</div></div>'
+    );
+    document.body.appendChild(sheet);
+    sheet.addEventListener('click', (ev) => {
+      if (ev.target === sheet || ev.target.closest('[data-close]')) return sheet.remove();
+      if (ev.target.closest('[data-yes]')) { sheet.remove(); onYes(); }
+    });
+  }
+
+  function channelsSheet() {
+    const old = document.querySelector('.sheetwrap');
+    if (old) old.remove();
+    const sheet = h(
+      '<div class="sheetwrap"><div class="scrim" data-close="1"></div><div class="sheet wallsheet">' +
+        '<div class="micro whead">channels</div>' +
+        channels
+          .map(
+            (c) =>
+              '<div class="chrow"><button class="mopt chpick" data-ch-open="' + esc(c.id) + '">' +
+              '<span class="chhash">' + (c.locked ? 'locked' : '#') + '</span>' + esc(c.name) + '</button>' +
+              '<button class="mini" data-ch-rename="' + esc(c.id) + '">rename</button>' +
+              (channels.length > 1 ? '<button class="mini" data-ch-del="' + esc(c.id) + '">delete</button>' : '') +
+              '</div>'
+          )
+          .join('') +
+        '<button class="mopt" data-ch-new="1">+ new channel</button>' +
+        '</div></div>'
+    );
+    document.body.appendChild(sheet);
+    sheet.addEventListener('click', async (ev) => {
+      if (ev.target === sheet || ev.target.closest('[data-close]')) return sheet.remove();
+      if (ev.target.closest('[data-ch-new]')) {
+        sheet.remove();
+        askName('new channel', '', async (name) => {
+          try {
+            await ctx.api.channelCreate(groupId, name);
+            await loadChannels();
+            toast('#' + name.toLowerCase().replace(/\s+/g, '-') + ' created');
+          } catch (e) {
+            toast(e.status === 0 ? 'no connection. try again when you are back.' : 'could not create that channel');
+          }
+        });
+        return;
+      }
+      const open = ev.target.closest('[data-ch-open]');
+      if (open) { sheet.remove(); await switchChannel(open.dataset.chOpen); return; }
+      const ren = ev.target.closest('[data-ch-rename]');
+      if (ren) {
+        const id = ren.dataset.chRename;
+        const c = channels.find((x) => x.id === id);
+        sheet.remove();
+        askName('rename channel', c ? c.name : '', async (name) => {
+          try {
+            await ctx.api.channelRename(id, name);
+            await loadChannels(id);
+            toast('renamed');
+          } catch (e) {
+            toast(e.status === 0 ? 'no connection. try again when you are back.' : 'could not rename that');
+          }
+        });
+        return;
+      }
+      const del = ev.target.closest('[data-ch-del]');
+      if (del) {
+        const id = del.dataset.chDel;
+        const c = channels.find((x) => x.id === id);
+        sheet.remove();
+        confirmSheet('delete #' + (c ? c.name : '') + '? its messages move to the first channel. nothing is lost.', async () => {
+          try {
+            await ctx.api.channelDelete(id);
+            await loadChannels();
+            await render();
+            toast('channel deleted');
+          } catch (e) {
+            toast(e.status === 0 ? 'no connection. try again when you are back.' : 'could not delete that');
+          }
+        });
+      }
+    });
+  }
+
+  chstrip.addEventListener('click', (ev) => {
+    if (ev.target.closest('[data-ch-new]')) return channelsSheet();
+    const b = ev.target.closest('[data-ch]');
+    if (b) switchChannel(b.dataset.ch);
+  });
 
   /* the chat menu, where the old app kept mute and archive: mute is eight
      hours at a time, and archiving takes the chat out of the list */
@@ -728,6 +925,7 @@ export function thread(ctx, params) {
     const sheet = h(
       '<div class="sheetwrap"><div class="scrim" data-close="1"></div><div class="sheet wallsheet">' +
         '<div class="micro whead">' + esc(groupId ? group.name : peerName) + '</div>' +
+        (groupId ? '<button class="mopt" data-open="channels">channels</button>' : '') +
         '<button class="mopt" data-pref="mute">' + (muted ? 'unmute notifications' : 'mute for 8 hours') + '</button>' +
         '<button class="mopt" data-pref="archive">' + (archived ? 'unarchive chat' : 'archive chat') + '</button>' +
         '</div></div>'
@@ -735,6 +933,7 @@ export function thread(ctx, params) {
     document.body.appendChild(sheet);
     sheet.addEventListener('click', async (ev) => {
       if (ev.target === sheet || ev.target.closest('[data-close]')) return sheet.remove();
+      if (ev.target.closest('[data-open=channels]')) { sheet.remove(); return channelsSheet(); }
       const b = ev.target.closest('[data-pref]');
       if (!b) return;
       const which = b.dataset.pref;
@@ -762,9 +961,14 @@ export function thread(ctx, params) {
     const stick = keepScroll ? atBottom() : true;
     const page = await ctx.store.thread(peer, ctx.me.id, { limit: 40 });
     hasMore = page.hasMore;
-    await loadSpeakerNames(page.messages);
+    /* one channel at a time; a message from before channels existed carries
+       no channel and belongs to whichever one is open */
+    const shown = groupId && activeChannelId
+      ? page.messages.filter((m) => !m.channel_id || m.channel_id === activeChannelId)
+      : page.messages;
+    await loadSpeakerNames(shown);
     /* what people put on these messages, read once per paint */
-    const ids = page.messages.map((m) => m.id).filter(Boolean);
+    const ids = shown.map((m) => m.id).filter(Boolean);
     try {
       const rows = await ctx.api.reactionsFor(ids);
       rxMap = new Map();
@@ -779,7 +983,7 @@ export function thread(ctx, params) {
     if (!groupId) {
       try {
         const marks = await ctx.api.marksFor(ids, ctx.me.id);
-        const byId = new Map(page.messages.map((m) => [m.id, m]));
+        const byId = new Map(shown.map((m) => [m.id, m]));
         pinned = (marks || []).filter((m) => m.kind === 'pin').map((m) => byId.get(m.message_id)).filter(Boolean);
       } catch (e) {
         pinned = [];
@@ -787,7 +991,7 @@ export function thread(ctx, params) {
       paintPins();
     }
     list.innerHTML =
-      threadHtml(page.messages, ctx.me.id, { rx: rxMap, names: groupId ? speakerNames : null }) ||
+      threadHtml(shown, ctx.me.id, { rx: rxMap, names: groupId ? speakerNames : null }) ||
       '<div class="empty">no messages yet</div>';
     /* the dots were inside the list that just got replaced */
     dots = null;
@@ -1061,12 +1265,7 @@ export function thread(ctx, params) {
     replyTo = null;
     paintReply();
     refreshSend();
-    let channelId = null;
-    if (groupId) {
-      const chans = (await ctx.store.getMeta('groupChannels', [])) || [];
-      const ch = chans.find((c) => c.group_id === groupId);
-      channelId = ch ? ch.id : null;
-    }
+    const channelId = groupId ? activeChannelId : null;
     const rec = await ctx.store.queueMessage({
       peer,
       group_id: groupId || undefined,
@@ -1099,7 +1298,8 @@ export function thread(ctx, params) {
   });
   send.addEventListener('click', doSend);
 
-  render();
+  if (groupId) loadChannels().then(() => render());
+  else render();
   /* the header shows the real picture as soon as the profile is here */
   (async () => {
     try {
