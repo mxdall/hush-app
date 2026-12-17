@@ -517,6 +517,21 @@ export function createApi({ url = baseUrl(), key = SUPABASE_KEY, fetchImpl = def
     channelPins(id) {
       return api.rpc('channel_pins', { p_channel: id });
     },
+    /* who may use a channel. No rows for a channel means everyone in the group
+       gets in; once it names roles, only those roles do. */
+    rolesCatalog() {
+      return api.rpc('roles_catalog', {});
+    },
+    channelPerms(id) {
+      return api.rpc('channel_perms', { p_channel: id });
+    },
+    channelPermSet(id, role) {
+      return api.rpc('channel_perm_set', { p_channel: id, p_role: role, p_can_read: true, p_can_post: true });
+    },
+    channelPermClear(id, role) {
+      return api.rpc('channel_perm_clear', { p_channel: id, p_role: role });
+    },
+
     pinMessage(id, on) {
       return api.rpc('message_pin', { p_message: id, p_pinned: !!on });
     },
