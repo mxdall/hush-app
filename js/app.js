@@ -240,6 +240,8 @@ async function boot() {
   ctx.banner = banner;
   events.on('sync', (res) => {
     if (res && res.added > 0) banner.maybe();
+    /* the groups he is in can change; the ring channels follow them */
+    ctx.store.getMeta('groups', []).then((groups) => calls.listenGroups(groups)).catch(() => {});
   });
 
   /* calls: one instance for the life of the app, so a ring can arrive from any
