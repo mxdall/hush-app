@@ -1,22 +1,22 @@
 /* Hush: boot, session, routes. */
-import { createApi, kindOf, KIND_WORDS } from './api.js?b=2f902b12e6';
-import { createStore, idbAdapter } from './store.js?b=2f902b12e6';
-import { createSync } from './sync.js?b=2f902b12e6';
-import { createRouter } from './router.js?b=2f902b12e6';
-import * as authScreens from './screens/auth.js?b=2f902b12e6';
-import * as chatScreens from './screens/chats.js?b=2f902b12e6';
-import * as profileScreens from './screens/profile.js?b=2f902b12e6';
-import * as peopleScreens from './screens/people.js?b=2f902b12e6';
-import * as settingsScreens from './screens/settings.js?b=2f902b12e6';
-import * as personScreens from './screens/person.js?b=2f902b12e6';
-import * as firstRun from './screens/firstrun.js?b=2f902b12e6';
-import * as feedScreens from './screens/feed.js?b=2f902b12e6';
-import * as storyScreens from './screens/stories.js?b=2f902b12e6';
-import { toast, tabbar, icon } from './ui.js?b=2f902b12e6';
-import * as theme from './theme.js?b=2f902b12e6';
-import { createBanner } from './banner.js?b=2f902b12e6';
-import { createCalls } from './calls.js?b=2f902b12e6';
-import * as groupScreens from './screens/groups.js?b=2f902b12e6';
+import { createApi, kindOf, KIND_WORDS } from './api.js?b=ff376cc57b';
+import { createStore, idbAdapter } from './store.js?b=ff376cc57b';
+import { createSync } from './sync.js?b=ff376cc57b';
+import { createRouter } from './router.js?b=ff376cc57b';
+import * as authScreens from './screens/auth.js?b=ff376cc57b';
+import * as chatScreens from './screens/chats.js?b=ff376cc57b';
+import * as profileScreens from './screens/profile.js?b=ff376cc57b';
+import * as peopleScreens from './screens/people.js?b=ff376cc57b';
+import * as settingsScreens from './screens/settings.js?b=ff376cc57b';
+import * as personScreens from './screens/person.js?b=ff376cc57b';
+import * as firstRun from './screens/firstrun.js?b=ff376cc57b';
+import * as feedScreens from './screens/feed.js?b=ff376cc57b';
+import * as storyScreens from './screens/stories.js?b=ff376cc57b';
+import { toast, tabbar, icon } from './ui.js?b=ff376cc57b';
+import * as theme from './theme.js?b=ff376cc57b';
+import { createBanner } from './banner.js?b=ff376cc57b';
+import { createCalls } from './calls.js?b=ff376cc57b';
+import * as groupScreens from './screens/groups.js?b=ff376cc57b';
 
 /* The Android wrapper reads this exact key and expects { access_token,
    refresh_token, expires_at, user } as JSON, re-reading it every fifteen
@@ -341,6 +341,9 @@ async function boot() {
     loadNicknames();
     loadBlocked();
     startSync();
+    /* an invite link has to work on a page that opens already signed in, which
+       is how a link is opened from a message */
+    consumeInvite();
     calls.listen();
   } else {
     router.replace('signin');
