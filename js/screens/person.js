@@ -119,8 +119,8 @@ export function person(ctx, params) {
     if (old) old.remove();
     const current = (ctx.nickFor && ctx.nickFor(peer)) || '';
     const sheet = h(
-      '<div class="sheetwrap"><div class="sheet nicksheet">' +
-      '<div class="whead">nickname</div>' +
+      '<div class="sheetwrap"><div class="scrim" data-close="1"></div><div class="sheet nicksheet">' +
+      '<div class="micro whead">nickname</div>' +
       '<div class="nickfld"><input id="nickin" placeholder="what you call them" value="' + esc(current) + '"></div>' +
       '<div class="srow" data-nick="save"><span>save</span></div>' +
       '<div class="srow" data-nick="clear"><span>remove nickname</span></div>' +
@@ -130,7 +130,7 @@ export function person(ctx, params) {
     const input = sheet.querySelector('#nickin');
     setTimeout(() => input.focus(), 40);
     sheet.addEventListener('click', async (ev) => {
-      if (ev.target === sheet) return sheet.remove();
+      if (ev.target === sheet || ev.target.closest('[data-close]')) return sheet.remove();
       const b = ev.target.closest('[data-nick]');
       if (!b) return;
       const what = b.dataset.nick;
