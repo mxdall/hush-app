@@ -2,14 +2,14 @@
    Both read the device first and never wait on the network to show something.
    Sending is optimistic: the message appears at once as pending, the queue
    takes it out, and the row swaps to sent when the server answers. */
-import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js?b=f4a3ff3643';
-import * as msgactions from '../msgactions.js?b=f4a3ff3643';
-import { mountStories } from './stories.js?b=f4a3ff3643';
-import { compressImage, pickFile, stamp as tick } from '../image.js?b=f4a3ff3643';
-import * as wallpapers from '../wallpapers.js?b=f4a3ff3643';
-import { groupAvatar } from './groups.js?b=f4a3ff3643';
-import * as presence from '../presence.js?b=f4a3ff3643';
-import * as owner from '../owner.js?b=f4a3ff3643';
+import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js?b=1df97b0aae';
+import * as msgactions from '../msgactions.js?b=1df97b0aae';
+import { mountStories } from './stories.js?b=1df97b0aae';
+import { compressImage, pickFile, stamp as tick } from '../image.js?b=1df97b0aae';
+import * as wallpapers from '../wallpapers.js?b=1df97b0aae';
+import { groupAvatar } from './groups.js?b=1df97b0aae';
+import * as presence from '../presence.js?b=1df97b0aae';
+import * as owner from '../owner.js?b=1df97b0aae';
 
 /* the thread menu's glyph, chosen from what the icon set actually has */
 const MENU_ICON = 'dots';
