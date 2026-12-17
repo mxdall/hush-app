@@ -82,6 +82,18 @@ export async function questionFor(ctx, username) {
   }
 }
 
+/* one answer to "is there a way back in", used by every row that shows it, so
+   two rows can never disagree about the same account */
+export async function state(ctx) {
+  const question = await questionFor(ctx, await whoami(ctx));
+  let code = false;
+  try {
+    code = !!(await ctx.api.rpc('has_recovery_code'));
+  } catch (e) {}
+  const text = question ? 'question set' : code ? 'code only' : 'not set';
+  return { question, code, text };
+}
+
 export async function save(ctx, username, question, answer) {
   const code = await derive(question, answer);
   remember(username, question);
