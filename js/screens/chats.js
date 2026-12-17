@@ -2,14 +2,14 @@
    Both read the device first and never wait on the network to show something.
    Sending is optimistic: the message appears at once as pending, the queue
    takes it out, and the row swaps to sent when the server answers. */
-import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js?b=03ee15c9c5';
-import * as msgactions from '../msgactions.js?b=03ee15c9c5';
-import { mountStories } from './stories.js?b=03ee15c9c5';
-import { compressImage, pickFile, stamp as tick } from '../image.js?b=03ee15c9c5';
-import * as wallpapers from '../wallpapers.js?b=03ee15c9c5';
-import { groupAvatar } from './groups.js?b=03ee15c9c5';
-import * as presence from '../presence.js?b=03ee15c9c5';
-import * as owner from '../owner.js?b=03ee15c9c5';
+import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js?b=ebdb46e81b';
+import * as msgactions from '../msgactions.js?b=ebdb46e81b';
+import { mountStories } from './stories.js?b=ebdb46e81b';
+import { compressImage, pickFile, stamp as tick } from '../image.js?b=ebdb46e81b';
+import * as wallpapers from '../wallpapers.js?b=ebdb46e81b';
+import { groupAvatar } from './groups.js?b=ebdb46e81b';
+import * as presence from '../presence.js?b=ebdb46e81b';
+import * as owner from '../owner.js?b=ebdb46e81b';
 
 /* the thread menu's glyph, chosen from what the icon set actually has */
 const MENU_ICON = 'dots';
@@ -359,8 +359,9 @@ function bubble(m, me, prev, byId, opts) {
     /* the quote belongs inside the bubble, not floating above it */
     const q = quoteFor(m, byId);
     if (media) {
+      const isSticker = !!(m.attachment_meta && m.attachment_meta.sticker);
       inner =
-        '<div class="bub ' + cls + (m.body ? ' with-media' : ' media-only') + '">' +
+        '<div class="bub ' + cls + (isSticker ? ' sticker' : m.body ? ' with-media' : ' media-only') + '">' +
         q +
         media +
         (m.forwarded_from ? '<div class="fwd">forwarded</div>' : '') +
