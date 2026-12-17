@@ -2,6 +2,7 @@
    counts we can actually read, and the way into the conversation. Every path
    into a person lands here, and there is always a way back. */
 import { h, icon, esc, avatar, stamp, toast } from '../ui.js';
+import * as owner from '../owner.js';
 
 export function person(ctx, params) {
   const peer = params.peer;
@@ -166,7 +167,8 @@ export function person(ctx, params) {
     if (!row) return;
     const name = row.display_name || row.username || peer;
     const nick = (ctx.nickFor && ctx.nickFor(peer)) || '';
-    el.querySelector('#name').textContent = nick || name;
+    await owner.load(ctx, [id]);
+    el.querySelector('#name').innerHTML = esc(nick || name) + owner.badge(id);
     el.querySelector('#name').dataset.real = name;
     el.querySelector('#avwrap').innerHTML = avatar(row, { big: true });
     if (row.banner_url) {
