@@ -156,6 +156,7 @@ export function groupinfo(ctx, params) {
     const members = (await ctx.store.getMeta('groupMembers', [])) || [];
     const group = groups.find((g) => g.id === groupId) || { id: groupId, name: 'group', emoji: '👥' };
     const ids = members.filter((m) => m.group_id === groupId).map((m) => m.user_id);
+    await owner.load(ctx, ids);
     let people = [];
     if (ids.length) {
       try {
@@ -182,7 +183,7 @@ export function groupinfo(ctx, params) {
         .map(
           (p) =>
             '<div class="row">' + avatar(p) +
-            '<div class="mid"><div class="nm">' + esc(nameOf(p, ctx)) + '</div>' +
+            '<div class="mid"><div class="nm">' + esc(nameOf(p, ctx)) + owner.badge(p.id) + '</div>' +
             subLine(p, ctx) + '</div>' +
             (mine && p.id !== ctx.me.id ? '<button class="mini rm" data-rm="' + esc(p.id) + '">remove</button>' : '') +
             '</div>'
