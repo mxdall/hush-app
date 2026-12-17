@@ -22,6 +22,27 @@ export async function compressImage(file, { max = 1600, quality = 0.82 } = {}) {
   }
 }
 
+/* An avatar is a disc, so it is stored as a square already framed the way the
+   disc will show it, taken from the upper part of a tall photo where a face
+   usually is. Nothing is left for the browser to crop at display time. */
+export async function avatarSquare(file, { size = 512, bias = 0.12 } = {}) {
+  try {
+    const bitmap = await createImageBitmap(file);
+    const side = Math.min(bitmap.width, bitmap.height);
+    const top = Math.max(0, Math.round((bitmap.height - side) * bias));
+    const left = Math.round((bitmap.width - side) / 2);
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(bitmap, left, top, side, side, 0, 0, size, size);
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9));
+    return blob || file;
+  } catch (e) {
+    return file;
+  }
+}
+
 export function pickFile({ accept = 'image/*', multiple = false } = {}) {
   return new Promise((resolve) => {
     const input = document.createElement('input');
