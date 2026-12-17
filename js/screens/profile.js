@@ -42,6 +42,13 @@ export function profile(ctx) {
       '</div></section>'
   );
 
+  /* the gear is the way into settings, and it must not be swallowed by the
+     banner behind it, which opens the picture picker */
+  const gear = el.querySelector('[data-act=settings]');
+  if (gear) gear.addEventListener('click', (e) => {
+    e.stopPropagation();
+    ctx.go('settings');
+  });
   el.querySelectorAll('[data-act=edit]').forEach((b) =>
     b.addEventListener('click', () => ctx.go('edit'))
   );
