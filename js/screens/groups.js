@@ -137,6 +137,9 @@ export function groupinfo(ctx, params) {
       '<div class="pbody" id="body"><div class="empty">loading</div></div></section>'
   );
   const body = el.querySelector('#body');
+  /* a pushed screen carries a back chevron and it has to work: this one was
+     drawn and never wired */
+  el.querySelector('[data-back]').addEventListener('click', () => ctx.back());
 
   async function read() {
     const groups = (await ctx.store.getMeta('groups', [])) || [];
@@ -276,7 +279,13 @@ export function groupinfo(ctx, params) {
 
     body.querySelector('#leave').addEventListener('click', async () => {
       try {
-        await ctx.api.leaveGroup(groupId, ctx.me.id);
+        const gone = await ctx.api.leaveGroup(groupId, ctx.me.id);
+        /* the database is the only thing that decides this: if it removed no
+           row, say so and leave the group in place instead of pretending */
+        if (Array.isArray(gone) && gone.length === 0) {
+          toast('could not leave: the server did not remove you');
+          return;
+        }
         const members = (await ctx.store.getMeta('groupMembers', [])) || [];
         await ctx.store.setMeta(
           'groupMembers',
