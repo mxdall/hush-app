@@ -154,111 +154,219 @@ export function profile(ctx) {
   return { el };
 }
 
-const COLOURS = ['#4cd6ff','#5aa9ff','#b388ff','#ff6fa5','#ff8a3d','#ffc24b','#45e0a0','#a3e635'];
+/* the old editor's own values, kept as they were so an existing profile reads
+   back the same ring, banner and colour it was saved with */
+const COLOURS = ['#ffb86b','#6f7cff','#ff6b6b','#7ee787','#57d4ff','#c084fc','#ff8bd1','#f4f4f6'];
+const EMOJIS = ['🙂','😎','🔥','🌙','🎧','👾','🕊️','🌊','⚡','🖤','🍒','🐍','🎮','💫','🦴','🥀','🪐','🌵'];
+const RINGS = [['none','none'],['glow','glow'],['dash','dashed'],['thick','bold'],['double','double']];
+const BANNERS = ['aurora','sunset','ocean','forest','candy','mono'];
 
 export function edit(ctx) {
   const el = h(
-    '<section class="screen">' +
-      '<div class="atop"><span class="icon" data-back="1">' + icon('back').replace(SVG, '') + '</span></div>' +
-      '<div class="auth"><div class="ttl">' + icon('plane') + 'edit profile</div>' +
-      '<div style="display:flex;justify-content:center;margin-top:26px" id="avwrap">' +
-      avatar({ username: '?' }, { big: true }) + '</div>' +
-      '<div class="afld"><span class="at">@</span><input id="username" readonly></div>' +
-      '<div class="afld"><input id="display" placeholder="your name" autocapitalize="words"></div>' +
-      '<div class="afld"><input id="bio" placeholder="a line about you"></div>' +
-      '<div class="afld"><input id="pronouns" placeholder="pronouns (optional)" autocapitalize="none"></div>' +
-      '<div class="afld"><input id="mood" placeholder="mood (optional)"></div>' +
-      '<div class="pickrow"><span class="plbl">your colour</span><span class="swatches" id="swatches">' +
-      COLOURS.map((c) => '<button class="sw" data-colour="' + c + '" style="background:' + c + '"></button>').join('') +
-      '</span></div>' +
-      '<div class="pickrow"><span class="plbl">picture ring</span><span class="ringpick" id="ringpick">' +
-      [['none','none'],['solid','solid'],['glow','glow'],['gradient','gradient']].map(([id, label]) =>
-        '<button class="rbtn" data-ring="' + id + '">' + label + '</button>').join('') +
-      '</span></div>' +
-      '<div class="amsg"></div>' +
-      '<div class="grow"></div></div>' +
-      '<div class="abot"><div class="btn" data-act="save">save</div>' +
-      '<div class="lnk2" data-act="cancel">cancel</div></div>' +
-      '</section>'
+    '<section class="screen pedit">' +
+      '<div class="ebar">' +
+        '<span class="icon" data-back="1">' + icon('close').replace(SVG, '') + '</span>' +
+        '<div class="etitle">edit profile</div>' +
+        '<button class="esave" data-act="save">save</button>' +
+      '</div>' +
+      '<div class="ebody">' +
+        '<div class="ecard">' +
+          '<div class="epvb bs-aurora" id="pvb"></div>' +
+          '<div class="epva" id="pva"></div>' +
+          '<div class="epvn" id="pvn"></div>' +
+          '<div class="epvh" id="pvh"></div>' +
+        '</div>' +
+        '<div class="elab">banner</div>' +
+        '<div class="ebtns"><button class="ebtn" data-act="bannerup">upload image</button>' +
+        '<button class="ebtn" data-act="bannerrm">remove</button></div>' +
+        '<div class="elab">picture</div>' +
+        '<div class="ebtns"><button class="ebtn" data-act="avup">upload image</button>' +
+        '<button class="ebtn" data-act="avemoji">use an emoji</button></div>' +
+        '<div class="eemojis" id="emojis">' +
+          EMOJIS.map((e) => '<button class="eemoji" data-emoji="' + e + '">' + e + '</button>').join('') +
+        '</div>' +
+        '<div class="elab">colour</div>' +
+        '<div class="esw" id="swatches">' +
+          COLOURS.map((c) => '<button class="eswc" data-colour="' + c + '" style="background:' + c + '"></button>').join('') +
+          '<label class="epick"><input type="color" id="anycolour" value="#4cd6ff"><span>pick any colour</span></label>' +
+        '</div>' +
+        '<div class="elab">picture ring</div>' +
+        '<div class="erings" id="rings">' +
+          RINGS.map(([id, label]) =>
+            '<button class="ering" data-ring="' + id + '"><span class="erdot r-' + id + '"></span><span>' + label + '</span></button>').join('') +
+        '</div>' +
+        '<div class="elab">banner style</div>' +
+        '<div class="ehint">used when you have no banner picture.</div>' +
+        '<div class="ebstyles" id="bstyles">' +
+          BANNERS.map((b) => '<button class="ebs bs-' + b + '" data-banner="' + b + '"></button>').join('') +
+        '</div>' +
+        '<div class="efld"><div class="elab2">display name</div><input id="display" autocapitalize="words"></div>' +
+        '<div class="efld"><div class="elab2">username</div><input id="username" readonly>' +
+          '<div class="ehint">friends find you with this.</div></div>' +
+        '<div class="efld"><div class="elab2">about</div><textarea id="bio" maxlength="190" rows="4"></textarea>' +
+          '<div class="ehint" id="bcount">0/190</div></div>' +
+        '<div class="efld"><div class="elab2">pronouns</div>' +
+          '<input id="pronouns" placeholder="he/him, she/her, they/them" autocapitalize="none"></div>' +
+        '<div class="efld"><div class="elab2">link</div><input id="link" placeholder="https://" autocapitalize="none"></div>' +
+        '<button class="ebsave" data-act="save2">save changes</button>' +
+        '<div class="ecancel" data-act="cancel">cancel</div>' +
+      '</div>' +
+    '</section>'
   );
-  const user = el.querySelector('#username');
+
+  const draft = {
+    display_name: '', username: '', bio: '', pronouns: '', link: '',
+    accent: '', ring: 'none', banner_style: 'aurora',
+    avatar_emoji: '', avatar_url: '', banner_url: '',
+  };
+
+  const pvb = el.querySelector('#pvb');
+  const pva = el.querySelector('#pva');
   const display = el.querySelector('#display');
   const bio = el.querySelector('#bio');
   const pronouns = el.querySelector('#pronouns');
-  const mood = el.querySelector('#mood');
-  let colour = '';
-  let ring = 'none';
-  const swatches = el.querySelector('#swatches');
-  const ringpick = el.querySelector('#ringpick');
-  function markColour() {
-    swatches.querySelectorAll('.sw').forEach((b) => b.classList.toggle('on', b.dataset.colour === colour));
-    ringpick.querySelectorAll('.rbtn').forEach((b) => b.classList.toggle('on', b.dataset.ring === ring));
+  const link = el.querySelector('#link');
+  const bcount = el.querySelector('#bcount');
+
+  /* the card is the profile as it will look, drawn from the draft on every
+     change, which is what makes the screen show him what he is making */
+  function paint() {
+    pvb.className = 'epvb bs-' + (draft.banner_style || 'aurora');
+    pvb.style.backgroundImage = draft.banner_url ? 'url("' + draft.banner_url + '")' : '';
+    pvb.classList.toggle('has', !!draft.banner_url);
+    pva.className = 'epva r-' + (draft.ring || 'none');
+    pva.style.setProperty('--ring', draft.accent || '#4cd6ff');
+    if (draft.avatar_url) {
+      pva.innerHTML = avatar({ avatar_url: draft.avatar_url, username: draft.display_name || draft.username }, { big: true });
+    } else if (draft.avatar_emoji) {
+      pva.innerHTML = '<div class="avbig emo">' + draft.avatar_emoji + '</div>';
+    } else {
+      pva.innerHTML = avatar({ username: draft.display_name || draft.username || '?' }, { big: true });
+    }
+    el.querySelector('#pvn').textContent = draft.display_name || draft.username || '';
+    el.querySelector('#pvh').textContent = '@' + (draft.username || '');
+    el.querySelectorAll('.eswc').forEach((b) => b.classList.toggle('on', b.dataset.colour === draft.accent));
+    el.querySelectorAll('.ering').forEach((b) => b.classList.toggle('on', b.dataset.ring === draft.ring));
+    el.querySelectorAll('.ebs').forEach((b) => b.classList.toggle('on', b.dataset.banner === draft.banner_style));
+    el.querySelectorAll('.eemoji').forEach((b) => b.classList.toggle('on', !draft.avatar_url && b.dataset.emoji === draft.avatar_emoji));
+    bcount.textContent = String((bio.value || '').length) + '/190';
   }
-  swatches.addEventListener('click', (ev) => {
-    const b = ev.target.closest('.sw');
-    if (!b) return;
-    colour = colour === b.dataset.colour ? '' : b.dataset.colour;
-    markColour();
-  });
-  ringpick.addEventListener('click', (ev) => {
-    const b = ev.target.closest('.rbtn');
-    if (!b) return;
-    ring = b.dataset.ring;
-    markColour();
-  });
-  const btn = el.querySelector('[data-act=save]');
-  const msg = el.querySelector('.amsg');
-  el.querySelector('[data-act=cancel]').addEventListener('click', () => ctx.back());
 
   (async () => {
     try {
       const rows = await ctx.api.profile(ctx.me.id);
-      const row = rows && rows[0];
-      if (row) {
-        user.value = row.username || ctx.me.name || '';
-        display.value = row.display_name || '';
-        bio.value = row.bio || '';
-        pronouns.value = row.pronouns || '';
-        mood.value = row.mood || '';
-        colour = row.accent || '';
-        ring = row.ring || 'none';
-        markColour();
-        el.querySelector('#avwrap').innerHTML = avatar(row, { big: true });
-      }
+      const row = (rows && rows[0]) || {};
+      Object.keys(draft).forEach((k) => {
+        if (row[k] !== undefined && row[k] !== null) draft[k] = row[k];
+      });
+      draft.username = row.username || ctx.me.name || '';
+      display.value = draft.display_name || '';
+      bio.value = draft.bio || '';
+      pronouns.value = draft.pronouns || '';
+      link.value = draft.link || '';
+      el.querySelector('#username').value = draft.username;
+      if (/^#[0-9a-f]{6}$/i.test(draft.accent || '')) el.querySelector('#anycolour').value = draft.accent;
+      paint();
     } catch (e) {
-      msg.textContent = 'could not read your profile. it will save anyway.';
+      toast('could not read your profile. it will save anyway.');
     }
   })();
 
-  btn.addEventListener('click', async () => {
-    msg.textContent = '';
-    btn.textContent = 'saving';
-    btn.style.opacity = '.55';
-    btn.style.pointerEvents = 'none';
+  bio.addEventListener('input', () => { draft.bio = bio.value; bcount.textContent = String(bio.value.length) + '/190'; });
+  display.addEventListener('input', () => { draft.display_name = display.value; paint(); });
+  pronouns.addEventListener('input', () => { draft.pronouns = pronouns.value; });
+  link.addEventListener('input', () => { draft.link = link.value; });
+
+  el.querySelector('#emojis').addEventListener('click', (e) => {
+    const b = e.target.closest('.eemoji');
+    if (!b) return;
+    draft.avatar_emoji = b.dataset.emoji;
+    draft.avatar_url = '';
+    paint();
+  });
+  el.querySelector('#swatches').addEventListener('click', (e) => {
+    const b = e.target.closest('.eswc');
+    if (!b) return;
+    draft.accent = draft.accent === b.dataset.colour ? '' : b.dataset.colour;
+    paint();
+  });
+  el.querySelector('#anycolour').addEventListener('input', (e) => {
+    draft.accent = e.target.value;
+    paint();
+  });
+  el.querySelector('#rings').addEventListener('click', (e) => {
+    const b = e.target.closest('.ering');
+    if (!b) return;
+    draft.ring = b.dataset.ring;
+    paint();
+  });
+  el.querySelector('#bstyles').addEventListener('click', (e) => {
+    const b = e.target.closest('.ebs');
+    if (!b) return;
+    draft.banner_style = b.dataset.banner;
+    paint();
+  });
+
+  async function upload(kind) {
+    const file = await pickFile({ accept: 'image/*' });
+    if (!file) return;
+    try {
+      const blob = await compressImage(file, kind === 'avatar' ? { max: 512, quality: 0.86 } : { max: 1600, quality: 0.8 });
+      const ext = blob.type === 'image/png' ? 'png' : 'jpg';
+      const path = kind + 's/' + ctx.me.id + '-' + stamp() + '.' + ext;
+      const url = await ctx.api.upload(blob, path);
+      if (kind === 'avatar') { draft.avatar_url = url; draft.avatar_emoji = ''; }
+      else draft.banner_url = url;
+      paint();
+    } catch (e) {
+      toast(e.status === 0 ? 'no connection. try again when you are back online.' : e.message || 'could not upload that');
+    }
+  }
+
+  el.addEventListener('click', (e) => {
+    const act = e.target.closest('[data-act]');
+    if (!act) return;
+    const what = act.dataset.act;
+    if (what === 'bannerup') return upload('banner');
+    if (what === 'avup') return upload('avatar');
+    if (what === 'avemoji') {
+      el.querySelector('#emojis').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      return;
+    }
+    if (what === 'bannerrm') { draft.banner_url = ''; paint(); return; }
+    if (what === 'cancel') return ctx.back();
+    if (what === 'save' || what === 'save2') return save();
+  });
+
+  let saving = false;
+  async function save() {
+    if (saving) return;
+    saving = true;
+    el.querySelectorAll('[data-act=save],[data-act=save2]').forEach((b) => { b.textContent = 'saving'; });
     try {
       await ctx.api.updateProfile(ctx.me.id, {
-        display_name: display.value.trim() || null,
-        bio: bio.value.trim(),
-        pronouns: pronouns.value.trim() || null,
-        mood: mood.value.trim() || null,
-        accent: colour || null,
-        ring: ring === 'none' ? null : ring,
+        display_name: display.value.trim() || draft.username,
+        bio: bio.value,
+        pronouns: pronouns.value,
+        link: link.value,
+        accent: draft.accent || null,
+        ring: draft.ring || 'none',
+        banner_style: draft.banner_style || 'aurora',
+        avatar_emoji: draft.avatar_emoji || null,
+        avatar_url: draft.avatar_url || null,
+        banner_url: draft.banner_url || null,
       });
+      toast('profile saved');
       ctx.back();
     } catch (e) {
-      btn.textContent = 'save';
-      btn.style.opacity = '';
-      btn.style.pointerEvents = '';
-      msg.textContent = e.status === 0 ? 'no connection. try again when you are back online.' : e.message || 'could not save';
-      msg.classList.add('bad');
+      toast(e.status === 0 ? 'no connection. it will save when you are back.' : e.message || 'could not save that');
+      el.querySelectorAll('[data-act=save],[data-act=save2]').forEach((b) => { b.textContent = b.dataset.act === 'save' ? 'save' : 'save changes'; });
+      saving = false;
     }
-  });
+  }
 
   return { el };
 }
-
-/* changing the password, from the account rows: the one thing a person can do
-   about a password they think someone else knows */
 function passwordSheet(ctx) {
   const old = document.querySelector('.sheetwrap');
   if (old) old.remove();
