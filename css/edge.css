@@ -985,3 +985,8 @@ header.chat .who .sub { font-size: 11.5px; color: var(--tx2); margin-top: 1px; }
 /* a sticker keeps no bubble of its own: no fill, no border, no padding, so
    what you see is the cut-out and nothing else */
 .bub.out.sticker, .bub.in.sticker { background: transparent; border: 0; padding: 0; color: inherit; }
+
+/* the streak chip: the count of days in a row, dimmed until today counts */
+.row .streakchip { display: inline-flex; align-items: center; gap: 2px; margin-left: 7px;
+  font-size: 11px; letter-spacing: .01em; color: var(--tx2); vertical-align: 1px; }
+.row .streakchip.stale { color: var(--tx3); }
