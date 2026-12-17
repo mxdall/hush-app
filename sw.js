@@ -1,7 +1,7 @@
 /* Hush service worker: keeps the app shell so a launch with no network opens
    the app instead of the browser's error page. Bump VERSION with each release:
    install fills the new cache, activate deletes the old ones. */
-const VERSION = 'v2-002';
+const VERSION = 'v2-003';
 const CACHE = 'hush-' + VERSION;
 const SHELL = [
   './',
@@ -46,7 +46,7 @@ self.addEventListener('fetch', (e) => {
        already has. Without it the browser's own HTTP cache answers with an old
        file for minutes after a deploy, which is how a fixed build kept running
        old code. */
-    fetch(req, { cache: 'no-cache' })
+    fetch(req, { cache: 'reload' })
       .then((res) => {
         const copy = res.clone();
         caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
