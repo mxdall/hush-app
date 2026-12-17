@@ -2,7 +2,7 @@
    Friends come from the friendships table and the profiles rows behind it.
    Search runs on the device first, so it works with no connection: it looks at
    chat names and at message bodies already stored. */
-import { h, icon, esc, initial, avatar, toast } from '../ui.js?b=990f6c916d';
+import { h, icon, esc, initial, avatar, toast } from '../ui.js?b=1eb908b676';
 
 export function friends(ctx) {
   const el = h(
