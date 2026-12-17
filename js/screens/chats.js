@@ -2,14 +2,14 @@
    Both read the device first and never wait on the network to show something.
    Sending is optimistic: the message appears at once as pending, the queue
    takes it out, and the row swaps to sent when the server answers. */
-import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js?b=fa5fcfbe33';
-import * as msgactions from '../msgactions.js?b=fa5fcfbe33';
-import { mountStories } from './stories.js?b=fa5fcfbe33';
-import { compressImage, pickFile, stamp as tick } from '../image.js?b=fa5fcfbe33';
-import * as wallpapers from '../wallpapers.js?b=fa5fcfbe33';
-import { groupAvatar } from './groups.js?b=fa5fcfbe33';
-import * as presence from '../presence.js?b=fa5fcfbe33';
-import * as owner from '../owner.js?b=fa5fcfbe33';
+import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js?b=b895b8feba';
+import * as msgactions from '../msgactions.js?b=b895b8feba';
+import { mountStories } from './stories.js?b=b895b8feba';
+import { compressImage, pickFile, stamp as tick } from '../image.js?b=b895b8feba';
+import * as wallpapers from '../wallpapers.js?b=b895b8feba';
+import { groupAvatar } from './groups.js?b=b895b8feba';
+import * as presence from '../presence.js?b=b895b8feba';
+import * as owner from '../owner.js?b=b895b8feba';
 
 /* the thread menu's glyph, chosen from what the icon set actually has */
 const MENU_ICON = 'dots';
@@ -842,15 +842,40 @@ export function thread(ctx, params) {
   async function lockSheet(channelId, name) {
     let catalog = [];
     let current = [];
+    let forced = null;
     try {
-      const both = await Promise.all([ctx.api.rolesCatalog(), ctx.api.channelPerms(channelId)]);
+      const groups = (await ctx.store.getMeta('groups', [])) || [];
+      const g = groups.find((x) => x.id === groupId);
+      const mine = g && g.created_by === ctx.me.id;
+      const both = await Promise.all([
+        ctx.api.rolesCatalog(),
+        ctx.api.channelPerms(channelId),
+        mine ? ctx.api.profile(ctx.me.id) : Promise.resolve([]),
+      ]);
       catalog = Array.isArray(both[0]) ? both[0] : [];
       current = Array.isArray(both[1]) ? both[1] : [];
+      /* The creator of the group keeps their own role on every channel. The
+         site owner is already let through by the server, so this is for the
+         ordinary person who made a group: without it they can tick a role
+         nobody has and shut themselves out of their own channel, with no way
+         back inside the app. */
+      const me = mine && both[2] && both[2][0];
+      if (me && me.role && me.role !== 'owner') forced = me.role;
     } catch (e) {
       toast(e.status === 0 ? 'no connection. try again when you are back.' : 'could not read the roles');
       return;
     }
     const allowed = new Set(current.filter((r) => r.can_read).map((r) => r.role));
+    /* a channel that already names roles but not the creator's own is repaired
+       as soon as they open this sheet */
+    if (forced && allowed.size && !allowed.has(forced)) {
+      try {
+        await ctx.api.channelPermSet(channelId, forced);
+        allowed.add(forced);
+      } catch (e) {
+        /* the sheet still shows the truth below */
+      }
+    }
     const old = document.querySelector('.sheetwrap');
     if (old) old.remove();
     const sheet = h('<div class="sheetwrap"><div class="scrim" data-close="1"></div><div class="sheet wallsheet"><div id="lockbody"></div></div></div>');
@@ -865,11 +890,20 @@ export function thread(ctx, params) {
         '<div class="chnote">' + (allowed.size
           ? 'only these roles get in. everyone else cannot read or post here.'
           : 'nobody ticked: everyone in this group can read and post here.') + '</div>' +
-        catalog.map((r) =>
-          '<button class="mopt chrole' + (allowed.has(r.key) ? ' on' : '') + '" data-role="' + esc(r.key) + '">' +
-          '<span class="rlbl">' + esc(r.label || r.key) + '</span>' +
-          (allowed.has(r.key) ? '<span class="rtick">' + icon('check').replace(/^<span[^>]*>|<\/span>$/g, '') + '</span>' : '') +
-          '</button>').join('');
+        (forced
+          ? '<div class="chnote">you made this group, so your own role always stays on this list.</div>'
+          : '') +
+        catalog.map((r) => {
+          const on = allowed.has(r.key) || r.key === forced;
+          const pinned = r.key === forced;
+          return (
+            '<button class="mopt chrole' + (on ? ' on' : '') + (pinned ? ' forced' : '') + '"' +
+            (pinned ? ' aria-disabled="true"' : ' data-role="' + esc(r.key) + '"') + '>' +
+            '<span class="rlbl">' + esc(r.label || r.key) + '</span>' +
+            (on ? '<span class="rtick">' + icon('check').replace(/^<span[^>]*>|<\/span>$/g, '') + '</span>' : '') +
+            '</button>'
+          );
+        }).join('');
     };
     paint();
     sheet.addEventListener('click', async (ev) => {
