@@ -2,7 +2,8 @@
    of the chat list, and a full-screen viewer that walks through one person's
    stories in order. A story that has expired is not in the list at all; the
    query asks the server for the live ones and the app never invents one. */
-import { h, icon, esc, avatar, stamp, toast } from '../ui.js?b=1df97b0aae';
+import { h, icon, esc, avatar, stamp, toast } from '../ui.js?b=b5ad5a4745';
+import { compressImage, pickFile } from '../image.js?b=b5ad5a4745';
 
 const seenKey = (uid) => 'hush-story-seen-' + uid;
 
@@ -43,14 +44,17 @@ export async function mountStories(ctx, host) {
   } catch (e) {
     return; /* offline: the strip simply is not there */
   }
-  if (!rows || !rows.length) return;
+  rows = rows || [];
 
   const byOwner = new Map();
   for (const s of rows) {
     if (!byOwner.has(s.owner)) byOwner.set(s.owner, []);
     byOwner.get(s.owner).push(s);
   }
-  const owners = [...byOwner.keys()];
+  /* your own ring always leads the strip: a plus when you have nothing up,
+     the ring itself when you do, the way the old app's did */
+  const mineRows = byOwner.get(ctx.me.id) || [];
+  const owners = [...byOwner.keys()].filter((id) => id !== ctx.me.id);
   let people = [];
   try {
     people = await ctx.api.profiles(owners);
@@ -72,7 +76,13 @@ export async function mountStories(ctx, host) {
 
   const strip = document.createElement('div');
   strip.className = 'stories';
-  strip.innerHTML = owners
+  const mineAllSeen = mineRows.length > 0 && mineRows.every((s) => seenSet.has(s.id));
+  const myRing =
+    '<button class="story mine' + (mineRows.length ? (mineAllSeen ? ' seen' : '') : ' empty') + '" data-mine="1">' +
+    '<span class="ring">' + avatar({ id: ctx.me.id, username: ctx.me.name || 'you' }, { cls: 'story-av' }) +
+    (mineRows.length ? '' : '<span class="story-plus">+</span>') + '</span>' +
+    '<span class="sname">your story</span></button>';
+  strip.innerHTML = myRing + owners
     .map((id) => {
       const person = byId.get(id) || { id, username: id };
       const mine = id === ctx.me.id;
@@ -89,8 +99,36 @@ export async function mountStories(ctx, host) {
   else host.prepend(strip);
 
   strip.querySelectorAll('.story').forEach((b) => {
-    b.addEventListener('click', () => ctx.go('story', { owner: b.dataset.owner }));
+    b.addEventListener('click', () => {
+      if (b.dataset.mine) {
+        if (mineRows.length) return ctx.go('story', { owner: ctx.me.id });
+        return postStory(ctx, strip);
+      }
+      ctx.go('story', { owner: b.dataset.owner });
+    });
   });
+}
+
+/* Posting a story: pick a picture, shrink it, upload it, write the row, then
+   put the strip back with your ring live. Every step says what went wrong
+   rather than failing quietly. */
+export async function postStory(ctx, strip) {
+  const file = await pickFile({ accept: 'image/*' });
+  if (!file) return;
+  toast('posting your story…');
+  try {
+    const blob = await compressImage(file);
+    const url = await ctx.api.upload(blob, ctx.me.id + '/story-' + Date.now() + '.jpg');
+    await ctx.api.addStory(ctx.me.id, url);
+    toast('your story is up');
+    if (strip && strip.parentNode) {
+      const host = strip.parentNode;
+      strip.remove();
+      mountStories(ctx, host);
+    }
+  } catch (e) {
+    toast(e.status === 0 ? 'no connection. try again when you are back.' : 'could not post that story');
+  }
 }
 
 /* The viewer: one person's live stories, oldest first, five seconds each, tap
