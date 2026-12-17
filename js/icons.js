@@ -1,6 +1,8 @@
 // The 20x20 hand-drawn icon set that shipped with the auth screens.
 export const ICON = {
 "back": "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" ><path d=\"M12.5 4L6 10l6.5 6\"/></svg>",
+"bin": "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\"><path d=\"M3.5 6.5h13\"/><path d=\"M8 6.5V4h4v2.5\"/><path d=\"M5.6 6.5l.7 9.5h7.4l.7-9.5\"/><path d=\"M8.6 9.2v4.3M11.4 9.2v4.3\"/></svg>",
+"server": "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\"><rect x=\"3.5\" y=\"4\" width=\"13\" height=\"5.5\"/><rect x=\"3.5\" y=\"10.5\" width=\"13\" height=\"5.5\"/><path d=\"M6.6 6.75h.01M6.6 13.25h.01\" stroke-width=\"1.7\"/></svg>",
 "bell": "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" ><path d=\"M5 13.5h10l-1.5-2.5V9a3.5 3.5 0 10-7 0v2L5 13.5z\"/><path d=\"M8.5 16h3\"/></svg>",
 "call": "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" ><path d=\"M4.5 3.5h3l1.3 3.7-1.8 1.2a9.6 9.6 0 004.6 4.6l1.2-1.8 3.7 1.3v3a1 1 0 01-1.1 1A14.4 14.4 0 013.5 4.6a1 1 0 011-1.1z\"/></svg>",
 "camera": "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" ><path d=\"M2.5 7h3l1.5-2h6L14.5 7h3v9.5h-15z\"/><circle cx=\"10\" cy=\"11.5\" r=\"3\"/></svg>",
