@@ -839,3 +839,11 @@ header.chat .who .sub { font-size: 11.5px; color: var(--tx2); margin-top: 1px; }
 /* the close and back glyphs need a size of their own inside the round control,
    or the button is a circle with nothing in it */
 .pedit .ebar .icon svg, .atop .icon svg { width: 18px; height: 18px; display: block; }
+
+/* The ring ids are the old app's: none, glow, dash, thick, double. Only glow
+   and the old gradient had a rule, so choosing dashed, bold or double drew
+   nothing on the you tab. */
+#avwrap.ringed.none .avbig { box-shadow: none; }
+#avwrap.ringed.dash .avbig { outline: 2px dashed var(--ring); outline-offset: 3px; }
+#avwrap.ringed.thick .avbig { box-shadow: 0 0 0 2px var(--bg), 0 0 0 5px var(--ring); }
+#avwrap.ringed.double .avbig { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--ring), 0 0 0 6px var(--bg), 0 0 0 8px var(--ring); }
