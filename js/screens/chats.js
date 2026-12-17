@@ -2,14 +2,14 @@
    Both read the device first and never wait on the network to show something.
    Sending is optimistic: the message appears at once as pending, the queue
    takes it out, and the row swaps to sent when the server answers. */
-import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js?b=ebdb46e81b';
-import * as msgactions from '../msgactions.js?b=ebdb46e81b';
-import { mountStories } from './stories.js?b=ebdb46e81b';
-import { compressImage, pickFile, stamp as tick } from '../image.js?b=ebdb46e81b';
-import * as wallpapers from '../wallpapers.js?b=ebdb46e81b';
-import { groupAvatar } from './groups.js?b=ebdb46e81b';
-import * as presence from '../presence.js?b=ebdb46e81b';
-import * as owner from '../owner.js?b=ebdb46e81b';
+import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js?b=8376f41fd0';
+import * as msgactions from '../msgactions.js?b=8376f41fd0';
+import { mountStories } from './stories.js?b=8376f41fd0';
+import { compressImage, pickFile, stamp as tick } from '../image.js?b=8376f41fd0';
+import * as wallpapers from '../wallpapers.js?b=8376f41fd0';
+import { groupAvatar } from './groups.js?b=8376f41fd0';
+import * as presence from '../presence.js?b=8376f41fd0';
+import * as owner from '../owner.js?b=8376f41fd0';
 
 /* the thread menu's glyph, chosen from what the icon set actually has */
 const MENU_ICON = 'dots';
@@ -23,6 +23,33 @@ let presenceTimer = null;
    Held in memory and mirrored on the device, so the mute mark is still there
    on a cold start with no network. */
 let prefs = new Map();
+/* streaks: days in a row where both people wrote, from the database's own view */
+let streaks = new Map();
+let streaksToday = new Map();
+async function loadStreaks(ctx) {
+  try {
+    const rows = await ctx.api.streaks();
+    streaks = new Map();
+    streaksToday = new Map();
+    (rows || []).forEach((r) => {
+      const peer = r.user_a === ctx.me.id ? r.user_b : r.user_a;
+      streaks.set(peer, Number(r.count) || 0);
+      streaksToday.set(peer, !!r.counted_today);
+    });
+  } catch (e) {
+    /* no streaks read: the chips simply do not appear */
+  }
+}
+function streakChip(peer) {
+  const n = streaks.get(peer) || 0;
+  if (n < 2) return '';
+  const counted = !!streaksToday.get(peer);
+  return (
+    '<span class="streakchip' + (counted ? '' : ' stale') + '" title="' +
+    (counted ? n + ' days in a row, today counted' : n + ' days in a row, today not counted yet') +
+    '">' + '\ud83d\udd25 ' + n + '</span>'
+  );
+}
 let showArchived = false;
 function prefFor(peer) { return prefs.get(peer) || {}; }
 function isMuted(peer) {
@@ -66,6 +93,7 @@ function row(chat, profile, name, muted) {
     '<div class="row" data-peer="' + esc(chat.peer) + '">' +
     '<span class="avwrap">' + avatar(profile, { cls: 'row-av' }) + presence.dot(profile && profile.presence) + '</span>' +
     '<div class="mid"><div class="nm"><span class="nmt">' + esc(name) + '</span>' +
+    streakChip(chat.peer) +
     (muted ? '<span class="muteico" aria-label="muted">' + icon('mute') + '</span>' : '') +
     owner.badge(profile && profile.id) + '</div>' +
     '<div class="ms">' + esc(body) + '</div></div>' +
@@ -119,6 +147,7 @@ export function chatlist(ctx) {
   async function render() {
     const all = await ctx.store.chats(ctx.me.id);
     await loadPrefs(ctx);
+    await loadStreaks(ctx);
     const archived = all.filter((c) => isArchived(c.peer));
     const archivedCount = archived.length;
     /* archived chats leave the list, the way the old app hid them: the entry
