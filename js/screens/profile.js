@@ -29,7 +29,7 @@ export function profile(ctx) {
       '<div class="pbtns"><div class="btn ghost" data-act="edit">edit profile</div></div></div>' +
       '<div class="pbody"><div class="sec"><div class="micro">account</div></div>' +
       '<div class="srow" data-act="recovery"><span class="i">' + icon('lock').replace(SVG, '') + '</span>' +
-      '<span>recovery code</span><span class="val" id="rec"></span>' +
+      '<span>recovery</span><span class="val" id="rec"></span>' +
       '<span class="chev">' + icon('chev').replace(SVG, '') + '</span></div>' +
       '<div class="srow" data-act="password"><span class="i">' + icon('key').replace(SVG, '') + '</span>' +
       '<span>change password</span><span class="val"></span>' +
@@ -58,10 +58,16 @@ export function profile(ctx) {
   /* the recovery question opens where it is set, not on a route that does not
      exist, and the row says whether there is one */
   const recval = el.querySelector('#rec');
+  /* set means there is a way back in, whether that is a question or the older
+     code: this row must never read not set when a code exists */
   const paintRec = async () => {
     if (!recval) return;
     const q = await recovery.questionFor(ctx, await recovery.whoami(ctx));
-    recval.textContent = q ? 'set' : 'not set';
+    let code = false;
+    try {
+      code = !!(await ctx.api.rpc('has_recovery_code'));
+    } catch (e) {}
+    recval.textContent = q || code ? 'set' : 'not set';
   };
   paintRec();
   el.querySelector('[data-act=recovery]').addEventListener('click', () => {
