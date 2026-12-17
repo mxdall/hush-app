@@ -2,14 +2,14 @@
    Both read the device first and never wait on the network to show something.
    Sending is optimistic: the message appears at once as pending, the queue
    takes it out, and the row swaps to sent when the server answers. */
-import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js?b=1fd4da0a1f';
-import * as msgactions from '../msgactions.js?b=1fd4da0a1f';
-import { mountStories } from './stories.js?b=1fd4da0a1f';
-import { compressImage, pickFile, stamp as tick } from '../image.js?b=1fd4da0a1f';
-import * as wallpapers from '../wallpapers.js?b=1fd4da0a1f';
-import { groupAvatar } from './groups.js?b=1fd4da0a1f';
-import * as presence from '../presence.js?b=1fd4da0a1f';
-import * as owner from '../owner.js?b=1fd4da0a1f';
+import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js?b=faa09d4304';
+import * as msgactions from '../msgactions.js?b=faa09d4304';
+import { mountStories } from './stories.js?b=faa09d4304';
+import { compressImage, pickFile, stamp as tick } from '../image.js?b=faa09d4304';
+import * as wallpapers from '../wallpapers.js?b=faa09d4304';
+import { groupAvatar } from './groups.js?b=faa09d4304';
+import * as presence from '../presence.js?b=faa09d4304';
+import * as owner from '../owner.js?b=faa09d4304';
 
 /* one presence timer for the thread on screen, replaced on every open */
 let presenceTimer = null;
@@ -608,7 +608,7 @@ export function thread(ctx, params) {
           .map(
             (m) =>
               '<div class="srow pined"><span class="i">' + icon('chats').replace(/^<span[^>]*>|<\/span>$/g, '') + '</span>' +
-              '<span class="ptxt">' + esc(m.body || (m.attachment_type ? 'a ' + m.attachment_type : 'message')) + '</span>' +
+              '<span class="ptxt">' + esc(m.body || MEDIA_WORD[String(m.attachment_type || '').toLowerCase()] || 'a message') + '</span>' +
               '<button class="mini" data-unpin="' + esc(m.id) + '">unpin</button></div>'
           )
           .join('') +
