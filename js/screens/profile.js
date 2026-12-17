@@ -3,6 +3,7 @@
    invented, and a number that cannot be read is left out rather than guessed. */
 import { h, icon, esc, initial, toast, avatar } from '../ui.js';
 import * as theme from '../theme.js';
+import * as recovery from '../recovery.js';
 import { compressImage, pickFile, stamp } from '../image.js';
 
 const SVG = /^<span[^>]*>|<\/span>$/g;
@@ -19,7 +20,7 @@ export function profile(ctx) {
     '<section class="screen">' +
       /* a tab root has no back control: the tab bar is the way out, and the
          edit action lives once, on the button below */
-      '<div class="pbanner" id="banner"></div>' +
+      '<div class="pbanner" id="banner"><span class="icon pgear" data-act="settings">' + icon('gear') + '</span></div>' +
       '<div class="phead"><div id="avwrap">' + avatar({ username: '?' }, { big: true }) + '</div>' +
       '<div class="pname" id="name"></div>' +
       '<div class="psub" id="subline" hidden></div>' +
@@ -47,8 +48,19 @@ export function profile(ctx) {
   /* the row opens the real control instead of flipping the mode behind a tap */
   el.querySelector('[data-act=theme]').addEventListener('click', () => ctx.go('settings'));
   el.querySelector('[data-act=out]').addEventListener('click', () => ctx.signedOut());
-  el.querySelector('[data-act=recovery]').addEventListener('click', () => ctx.go('recovery'));
-  el.querySelector('[data-act=password]').addEventListener('click', () => toast('changing the password comes in a later build'));
+  /* the recovery question opens where it is set, not on a route that does not
+     exist, and the row says whether there is one */
+  const recval = el.querySelector('#rec');
+  const paintRec = async () => {
+    if (!recval) return;
+    const q = await recovery.questionFor(ctx, await recovery.whoami(ctx));
+    recval.textContent = q ? 'set' : 'not set';
+  };
+  paintRec();
+  el.querySelector('[data-act=recovery]').addEventListener('click', () => {
+    recovery.setupSheet(ctx, '', () => paintRec());
+  });
+  el.querySelector('[data-act=password]').addEventListener('click', () => passwordSheet(ctx));
 
   el.querySelector('#themeval').textContent = theme.currentLabel();
 
@@ -234,4 +246,38 @@ export function edit(ctx) {
   });
 
   return { el };
+}
+
+/* changing the password, from the account rows: the one thing a person can do
+   about a password they think someone else knows */
+function passwordSheet(ctx) {
+  const old = document.querySelector('.sheetwrap');
+  if (old) old.remove();
+  const wrap = document.createElement('div');
+  wrap.className = 'sheetwrap';
+  wrap.innerHTML =
+    '<div class="scrim" data-close="1"></div>' +
+    '<div class="sheet pwsheet">' +
+    '<div class="micro whead">new password</div>' +
+    '<div class="rqfields"><input id="pwin" type="password" placeholder="8 characters or more" maxlength="72" autocomplete="new-password"></div>' +
+    '<div class="rqfoot"><div class="btn" data-pw="save">set the new password</div><div class="rqsay" id="pwsay"></div></div>' +
+    '</div>';
+  document.body.appendChild(wrap);
+  const input = wrap.querySelector('#pwin');
+  const say = wrap.querySelector('#pwsay');
+  setTimeout(() => input.focus(), 60);
+  wrap.addEventListener('click', async (e) => {
+    if (e.target === wrap || e.target.closest('[data-close]')) return wrap.remove();
+    if (!e.target.closest('[data-pw=save]')) return;
+    const p = input.value;
+    if (p.length < 8) { say.textContent = 'a password needs 8 characters or more'; return; }
+    say.textContent = 'saving';
+    try {
+      await ctx.api.changePassword(p);
+      say.textContent = 'changed';
+      setTimeout(() => wrap.remove(), 600);
+    } catch (err) {
+      say.textContent = err && err.status === 0 ? 'no connection' : (err && err.message) || 'could not change it';
+    }
+  });
 }
