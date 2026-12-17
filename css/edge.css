@@ -704,8 +704,10 @@ header.chat .who .sub { font-size: 11.5px; color: var(--tx2); margin-top: 1px; }
 
 /* the way into settings from the you tab: the same icon button the chat header
    carries, sitting on the banner's top right where a gear is looked for */
-.pbanner { position: relative; }
-.pbanner .pgear { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 14px); right: 16px;
+/* a fixed banner height in px: it cannot depend on a parent that may have no
+   height on iOS, which is how it collapsed to a sliver on his phone */
+.pbanner { position: relative; height: 150px; flex: none; overflow: hidden; }
+.pbanner .pgear { position: absolute; top: 12px; right: 16px;
   width: 34px; height: 34px; display: flex; align-items: center; justify-content: center;
   border-radius: 50%; background: rgba(0,0,0,.42); backdrop-filter: blur(8px); color: #fff; z-index: 2; }
 .pbanner .pgear svg { width: 18px; height: 18px; }
@@ -725,3 +727,10 @@ header.chat .who .sub { font-size: 11.5px; color: var(--tx2); margin-top: 1px; }
   padding: 12px; font: inherit; font-size: 14px; color: var(--tx); resize: none; }
 .rxs .rx1 b { font-weight: 500; margin-left: 3px; font-size: 11px; }
 .rxs .rx1 { cursor: pointer; }
+
+/* nothing may sit under the tab bar: the scrolling part of a screen keeps the
+   height of the bar plus the home indicator clear at the bottom */
+.screen > .list, .screen > .pbody, .screen > .thread {
+  padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  overscroll-behavior: contain;
+}
