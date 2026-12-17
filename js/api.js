@@ -385,6 +385,31 @@ export function createApi({ url = baseUrl(), key = SUPABASE_KEY, fetchImpl = def
 
     /* Mark what the other person sent as seen, so their ticks and our unread
        count agree. */
+    /* presence: when someone was last around, and whether they let anyone see
+       it. One row per account in the presence table, which the old client and
+       this one share. */
+    presenceFor(ids) {
+      const list = (ids || []).filter(Boolean);
+      if (!list.length) return Promise.resolve([]);
+      return api.select('presence', 'select=user_id,last_seen,visible&user_id=in.(' + list.join(',') + ')');
+    },
+    async touchPresence(me) {
+      const now = new Date().toISOString();
+      const rows = await api.update('presence', 'user_id=eq.' + encodeURIComponent(me), { last_seen: now });
+      if (!rows || !rows.length) {
+        try {
+          await api.insert('presence', { user_id: me, last_seen: now, visible: true });
+        } catch (e) {}
+      }
+      return now;
+    },
+    async setPresenceVisible(me, on) {
+      const rows = await api.update('presence', 'user_id=eq.' + encodeURIComponent(me), { visible: !!on });
+      if (!rows || !rows.length) {
+        await api.insert('presence', { user_id: me, visible: !!on, last_seen: new Date().toISOString() });
+      }
+      return !!on;
+    },
     markSeen(me, peer) {
       return api.update(
         'messages',
