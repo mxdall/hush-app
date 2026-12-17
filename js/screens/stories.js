@@ -2,7 +2,7 @@
    of the chat list, and a full-screen viewer that walks through one person's
    stories in order. A story that has expired is not in the list at all; the
    query asks the server for the live ones and the app never invents one. */
-import { h, icon, esc, avatar, stamp, toast } from '../ui.js?b=d3a4984995';
+import { h, icon, esc, avatar, stamp, toast } from '../ui.js?b=6996331b7b';
 
 const seenKey = (uid) => 'hush-story-seen-' + uid;
 
