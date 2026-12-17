@@ -2,14 +2,14 @@
    Both read the device first and never wait on the network to show something.
    Sending is optimistic: the message appears at once as pending, the queue
    takes it out, and the row swaps to sent when the server answers. */
-import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js?b=d66bd5a2b1';
-import * as msgactions from '../msgactions.js?b=d66bd5a2b1';
-import { mountStories } from './stories.js?b=d66bd5a2b1';
-import { compressImage, pickFile, stamp as tick } from '../image.js?b=d66bd5a2b1';
-import * as wallpapers from '../wallpapers.js?b=d66bd5a2b1';
-import { groupAvatar } from './groups.js?b=d66bd5a2b1';
-import * as presence from '../presence.js?b=d66bd5a2b1';
-import * as owner from '../owner.js?b=d66bd5a2b1';
+import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js?b=5e08de4e4f';
+import * as msgactions from '../msgactions.js?b=5e08de4e4f';
+import { mountStories } from './stories.js?b=5e08de4e4f';
+import { compressImage, pickFile, stamp as tick } from '../image.js?b=5e08de4e4f';
+import * as wallpapers from '../wallpapers.js?b=5e08de4e4f';
+import { groupAvatar } from './groups.js?b=5e08de4e4f';
+import * as presence from '../presence.js?b=5e08de4e4f';
+import * as owner from '../owner.js?b=5e08de4e4f';
 
 /* the thread menu's glyph, chosen from what the icon set actually has */
 const MENU_ICON = 'dots';
@@ -837,6 +837,62 @@ export function thread(ctx, params) {
     });
   }
 
+  /* Who may use a channel, the old app's rule kept: no roles ticked means the
+     whole group gets in, and once a channel names roles only those get in. */
+  async function lockSheet(channelId, name) {
+    let catalog = [];
+    let current = [];
+    try {
+      const both = await Promise.all([ctx.api.rolesCatalog(), ctx.api.channelPerms(channelId)]);
+      catalog = Array.isArray(both[0]) ? both[0] : [];
+      current = Array.isArray(both[1]) ? both[1] : [];
+    } catch (e) {
+      toast(e.status === 0 ? 'no connection. try again when you are back.' : 'could not read the roles');
+      return;
+    }
+    const allowed = new Set(current.filter((r) => r.can_read).map((r) => r.role));
+    const old = document.querySelector('.sheetwrap');
+    if (old) old.remove();
+    const sheet = h('<div class="sheetwrap"><div class="scrim" data-close="1"></div><div class="sheet wallsheet"><div id="lockbody"></div></div></div>');
+    document.body.appendChild(sheet);
+    const body = sheet.querySelector('#lockbody');
+    const paint = () => {
+      body.innerHTML =
+        '<div class="micro whead">who can use #' + esc(name) + '</div>' +
+        '<div class="chnote">' + (allowed.size
+          ? 'only these roles get in. everyone else cannot read or post here.'
+          : 'nobody ticked: everyone in this group can read and post here.') + '</div>' +
+        catalog.map((r) =>
+          '<button class="mopt chrole' + (allowed.has(r.key) ? ' on' : '') + '" data-role="' + esc(r.key) + '">' +
+          '<span class="rlbl">' + esc(r.label || r.key) + '</span>' +
+          (allowed.has(r.key) ? '<span class="rtick">' + icon('check').replace(/^<span[^>]*>|<\/span>$/g, '') + '</span>' : '') +
+          '</button>').join('');
+    };
+    paint();
+    sheet.addEventListener('click', async (ev) => {
+      if (ev.target === sheet || ev.target.closest('[data-close]')) {
+        sheet.remove();
+        await loadChannels();
+        await render();
+        return;
+      }
+      const b = ev.target.closest('[data-role]');
+      if (!b) return;
+      const role = b.dataset.role;
+      const on = !allowed.has(role);
+      try {
+        if (on) await ctx.api.channelPermSet(channelId, role);
+        else await ctx.api.channelPermClear(channelId, role);
+      } catch (e) {
+        toast(e.status === 0 ? 'no connection. try again when you are back.' : 'could not change that');
+        return;
+      }
+      if (on) allowed.add(role);
+      else allowed.delete(role);
+      paint();
+    });
+  }
+
   function channelsSheet() {
     const old = document.querySelector('.sheetwrap');
     if (old) old.remove();
@@ -849,6 +905,7 @@ export function thread(ctx, params) {
               '<div class="chrow"><button class="mopt chpick" data-ch-open="' + esc(c.id) + '">' +
               '<span class="chhash">' + (c.locked ? 'locked' : '#') + '</span>' + esc(c.name) + '</button>' +
               '<button class="mini" data-ch-rename="' + esc(c.id) + '">rename</button>' +
+              '<button class="mini" data-ch-who="' + esc(c.id) + '">who</button>' +
               (channels.length > 1 ? '<button class="mini" data-ch-del="' + esc(c.id) + '">delete</button>' : '') +
               '</div>'
           )
@@ -877,6 +934,14 @@ export function thread(ctx, params) {
       }
       const open = ev.target.closest('[data-ch-open]');
       if (open) { sheet.remove(); await switchChannel(open.dataset.chOpen); return; }
+      const who = ev.target.closest('[data-ch-who]');
+      if (who) {
+        const id = who.dataset.chWho;
+        const c = channels.find((x) => x.id === id);
+        sheet.remove();
+        lockSheet(id, c ? c.name : '');
+        return;
+      }
       const ren = ev.target.closest('[data-ch-rename]');
       if (ren) {
         const id = ren.dataset.chRename;
