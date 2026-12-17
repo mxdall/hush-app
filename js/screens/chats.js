@@ -2,14 +2,14 @@
    Both read the device first and never wait on the network to show something.
    Sending is optimistic: the message appears at once as pending, the queue
    takes it out, and the row swaps to sent when the server answers. */
-import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js?b=b17713f810';
-import * as msgactions from '../msgactions.js?b=b17713f810';
-import { mountStories } from './stories.js?b=b17713f810';
-import { compressImage, pickFile, stamp as tick } from '../image.js?b=b17713f810';
-import * as wallpapers from '../wallpapers.js?b=b17713f810';
-import { groupAvatar } from './groups.js?b=b17713f810';
-import * as presence from '../presence.js?b=b17713f810';
-import * as owner from '../owner.js?b=b17713f810';
+import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js?b=76fad804a7';
+import * as msgactions from '../msgactions.js?b=76fad804a7';
+import { mountStories } from './stories.js?b=76fad804a7';
+import { compressImage, pickFile, stamp as tick } from '../image.js?b=76fad804a7';
+import * as wallpapers from '../wallpapers.js?b=76fad804a7';
+import { groupAvatar } from './groups.js?b=76fad804a7';
+import * as presence from '../presence.js?b=76fad804a7';
+import * as owner from '../owner.js?b=76fad804a7';
 
 /* the thread menu's glyph, chosen from what the icon set actually has */
 const MENU_ICON = 'dots';
@@ -866,12 +866,17 @@ export function thread(ctx, params) {
       return;
     }
     const allowed = new Set(current.filter((r) => r.can_read).map((r) => r.role));
+    /* the creator's own row is one this sheet put there, or will, and it comes
+       off again when the list empties: no roles means everyone, which is the
+       old app's way back to an open channel */
+    let forcedWritten = false;
     /* a channel that already names roles but not the creator's own is repaired
        as soon as they open this sheet */
     if (forced && allowed.size && !allowed.has(forced)) {
       try {
         await ctx.api.channelPermSet(channelId, forced);
         allowed.add(forced);
+        forcedWritten = true;
       } catch (e) {
         /* the sheet still shows the truth below */
       }
@@ -922,18 +927,28 @@ export function thread(ctx, params) {
       try {
         /* the first role named on a channel takes the creator's own role with
            it, so naming a role can never shut them out of their own channel */
-        if (on && forced && allowed.size === 0) {
+        if (on && forced && !allowed.has(forced)) {
           await ctx.api.channelPermSet(channelId, forced);
           allowed.add(forced);
+          forcedWritten = true;
         }
         if (on) await ctx.api.channelPermSet(channelId, role);
         else await ctx.api.channelPermClear(channelId, role);
+        /* the last role off means the channel is open to the group again, so
+           the creator's own row comes off with it */
+        if (!on) {
+          allowed.delete(role);
+          if (!allowed.size && forced) {
+            await ctx.api.channelPermClear(channelId, forced);
+            allowed.delete(forced);
+            forcedWritten = false;
+          }
+        }
       } catch (e) {
         toast(e.status === 0 ? 'no connection. try again when you are back.' : 'could not change that');
         return;
       }
       if (on) allowed.add(role);
-      else allowed.delete(role);
       paint();
     });
   }
