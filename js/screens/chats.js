@@ -2,14 +2,14 @@
    Both read the device first and never wait on the network to show something.
    Sending is optimistic: the message appears at once as pending, the queue
    takes it out, and the row swaps to sent when the server answers. */
-import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js?b=799d0fcd74';
-import * as msgactions from '../msgactions.js?b=799d0fcd74';
-import { mountStories } from './stories.js?b=799d0fcd74';
-import { compressImage, pickFile, stamp as tick } from '../image.js?b=799d0fcd74';
-import * as wallpapers from '../wallpapers.js?b=799d0fcd74';
-import { groupAvatar } from './groups.js?b=799d0fcd74';
-import * as presence from '../presence.js?b=799d0fcd74';
-import * as owner from '../owner.js?b=799d0fcd74';
+import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js?b=c071a046f5';
+import * as msgactions from '../msgactions.js?b=c071a046f5';
+import { mountStories } from './stories.js?b=c071a046f5';
+import { compressImage, pickFile, stamp as tick } from '../image.js?b=c071a046f5';
+import * as wallpapers from '../wallpapers.js?b=c071a046f5';
+import { groupAvatar } from './groups.js?b=c071a046f5';
+import * as presence from '../presence.js?b=c071a046f5';
+import * as owner from '../owner.js?b=c071a046f5';
 
 /* the thread menu's glyph, chosen from what the icon set actually has */
 const MENU_ICON = 'dots';
@@ -1369,10 +1369,15 @@ export function thread(ctx, params) {
       const url = await ctx.api.upload(blob, path);
       const type = kind === 'photo' ? 'image' : kind === 'video' ? 'video' : 'file';
       const meta = kind === 'file' ? { name: file.name, size: file.size, mime: file.type } : { size: blob.size, mime: blob.type };
+      /* in a group the message belongs to the group and the channel that is
+         open, never to a recipient handle: 'group:<id>' is not a uuid and the
+         row was rejected for it */
       await ctx.store.queueMessage({
         peer,
+        group_id: groupId || undefined,
+        channel_id: groupId ? activeChannelId : null,
         sender: ctx.me.id,
-        recipient: peer,
+        recipient: groupId ? null : peer,
         body: null,
         attachment_url: url,
         attachment_type: type,
