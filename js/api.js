@@ -440,6 +440,51 @@ export function createApi({ url = baseUrl(), key = SUPABASE_KEY, fetchImpl = def
       }).then((rows) => (Array.isArray(rows) ? rows[0] : rows));
     },
 
+    /* reactions: the database holds one per person per message, so a new one
+       replaces the old rather than stacking */
+    reactionsFor(ids) {
+      if (!ids || !ids.length) return Promise.resolve([]);
+      const q = 'select=message_id,user_id,emoji&message_id=in.(' + ids.map(encodeURIComponent).join(',') + ')';
+      return api.select('message_reactions', q);
+    },
+    async react(messageId, emoji, me) {
+      await api.remove('message_reactions', 'message_id=eq.' + encodeURIComponent(messageId) + '&user_id=eq.' + encodeURIComponent(me));
+      return api.insert('message_reactions', { message_id: messageId, user_id: me, emoji });
+    },
+    unreact(messageId, me) {
+      return api.remove('message_reactions', 'message_id=eq.' + encodeURIComponent(messageId) + '&user_id=eq.' + encodeURIComponent(me));
+    },
+    marksFor(ids, me) {
+      if (!ids || !ids.length) return Promise.resolve([]);
+      const q = 'select=message_id,kind&user_id=eq.' + encodeURIComponent(me) +
+        '&message_id=in.(' + ids.map(encodeURIComponent).join(',') + ')';
+      return api.select('message_marks', q);
+    },
+    async setMark(messageId, me, kind, on) {
+      const filter = 'message_id=eq.' + encodeURIComponent(messageId) + '&user_id=eq.' + encodeURIComponent(me) + '&kind=eq.' + encodeURIComponent(kind);
+      await api.remove('message_marks', filter);
+      if (on) return api.insert('message_marks', { message_id: messageId, user_id: me, kind });
+      return null;
+    },
+    editMessage(id, body) {
+      return api.update('messages', 'id=eq.' + encodeURIComponent(id), { body, edited_at: new Date().toISOString() });
+    },
+    deleteMessage(id) {
+      return api.update('messages', 'id=eq.' + encodeURIComponent(id), { deleted_at: new Date().toISOString() });
+    },
+    forwardMessage(me, to, src, body) {
+      return api.insert('messages', {
+        sender: me,
+        recipient: to,
+        body: body === undefined ? src.body : body,
+        attachment_url: src.attachment_url || null,
+        attachment_type: src.attachment_type || null,
+        attachment_meta: src.attachment_meta || null,
+        forwarded_from: src.sender,
+        created_at: new Date().toISOString(),
+      });
+    },
+
     async profiles(ids) {
       if (!ids.length) return [];
       const q = 'select=*&id=in.(' + ids.map(encodeURIComponent).join(',') + ')';
