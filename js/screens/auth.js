@@ -3,15 +3,17 @@
    spacing, same order. This module only adds the wiring - what happens on
    submit, what the button says while it works, and the one plain line that
    carries an error. */
-import { h, icon, esc } from '../ui.js?b=54db000109';
-import * as recovery from '../recovery.js?b=54db000109';
+import { h, icon, esc } from '../ui.js?b=c9ae564f65';
+import * as recovery from '../recovery.js?b=c9ae564f65';
 
 const SVG = /^<span[^>]*>|<\/span>$/g;
 
-function page({ title, sub, fields = '', links = '', button }) {
+function page({ title, sub, fields = '', links = '', button, back = true }) {
   return (
     '<section class="screen">' +
-    '<div class="atop"><span class="icon" data-back="1">' + icon('back').replace(SVG, '') + '</span></div>' +
+    (back
+      ? '<div class="atop"><span class="icon" data-back="1">' + icon('back').replace(SVG, '') + '</span></div>'
+      : '<div class="atop"></div>') +
     '<div class="auth">' +
     '<div class="ttl">' + icon('plane') + esc(title) + '</div>' +
     (sub ? '<div class="asub">' + esc(sub) + '</div>' : '') +
@@ -99,6 +101,8 @@ export function signin(ctx) {
         '<div class="lnk" data-act="signup">create an account</div>' +
         '<div class="lnk2" data-act="forgot">forgot your password?</div>',
       button: 'sign in',
+      /* no session, nowhere to go back to */
+      back: false,
     })
   );
   const { user, pass, btn } = wireCommon(el, ctx);
