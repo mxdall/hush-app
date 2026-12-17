@@ -291,8 +291,15 @@ function bubble(m, me, prev, byId, opts) {
   const show = needsStamp(m, prev);
   const line = (show ? esc(stamp(m.created_at)) : '') + (m.edited_at ? '<span class="ed">edited</span>' : '') + mark;
   const rx = (opts && opts.rx && m.id) ? opts.rx.get(m.id) : null;
-  const rxHtml = rx && rx.length
-    ? '<div class="rxs">' + rx.map((r) => '<span class="rx1" title="' + esc(r.emoji) + '">' + r.emoji + '</span>').join('') + '</div>'
+  /* one chip per emoji with a count, not a column of chips: five people
+     reacting with the same heart is one heart and a five */
+  const tally = new Map();
+  (rx || []).forEach((r) => tally.set(r.emoji, (tally.get(r.emoji) || 0) + 1));
+  const rxHtml = tally.size
+    ? '<div class="rxs" data-mid="' + esc(m.id) + '">' +
+      [...tally.entries()].map(([emoji, n]) =>
+        '<span class="rx1" data-rx="' + esc(emoji) + '">' + emoji + (n > 1 ? '<b>' + n + '</b>' : '') + '</span>'
+      ).join('') + '</div>'
     : '';
   /* in a group the reader has to know who is talking: the name goes over the
      first bubble of a run, in that person's own colour, and stops repeating
@@ -687,6 +694,22 @@ export function thread(ctx, params) {
 
   list.addEventListener('click', async (e) => {
     if (lpFired) { lpFired = false; return; }
+    const chip = e.target.closest('.rxs .rx1');
+    if (chip) {
+      const mid = chip.parentElement.dataset.mid;
+      const emoji = chip.dataset.rx;
+      try {
+        const mine = await ctx.api.reactionsFor([mid]);
+        const has = (mine || []).some((r) => r.user_id === ctx.me.id && r.emoji === emoji);
+        if (has) await ctx.api.unreact(mid, ctx.me.id);
+        else await ctx.api.react(mid, emoji, ctx.me.id);
+        await render({ keepScroll: true });
+      } catch (err) {
+        toast(err.status === 0 ? 'no connection' : 'could not change that');
+      }
+      return;
+    }
+
     const open = e.target.closest('[data-open]');
     if (open) {
       ctx.go('viewer', { url: open.dataset.open, kind: open.dataset.kind });
