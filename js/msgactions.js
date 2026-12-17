@@ -2,7 +2,7 @@
    old app had and this one lost, edit, copy, forward, pin, star and delete.
    Everything here writes to the tables the backend already has, so nothing in
    this file needs a schema change. */
-import { icon, esc } from './ui.js?b=c071a046f5';
+import { icon, esc } from './ui.js?b=f3725d6f4e';
 
 const EMOJI = ['❤️', '😂', '😮', '😢', '👍', '😡'];
 
@@ -33,6 +33,33 @@ export function openMenu(ctx, m, { onDone, onReply, names, groupPin } = {}) {
   const me = ctx.me.id;
   const mine = m.sender === me;
   const done = () => { if (onDone) onDone(); };
+  /* a message that never reached the server: there is nothing to react to,
+     edit, forward or pin, so it gets copy and a delete that clears it away */
+  if (!m.id) {
+    const gone = sheet(
+      '<div class="sheet msheet">' +
+        (m.body ? '<div class="srow" data-mact="copy"><span class="i">' + icon('chats').replace(/^<span[^>]*>|<\/span>$/g, '') + '</span><span>copy text</span></div>' : '') +
+        '<div class="srow" data-mact="discard"><span class="i">' + icon('bin').replace(/^<span[^>]*>|<\/span>$/g, '') + '</span><span class="bad">delete</span></div>' +
+      '</div>'
+    );
+    gone.addEventListener('click', async (e) => {
+      if (e.target === gone || e.target.closest('[data-close]')) return gone.remove();
+      const act = e.target.closest('[data-mact]');
+      if (!act) return;
+      const what = act.dataset.mact;
+      gone.remove();
+      if (what === 'copy') {
+        try { await navigator.clipboard.writeText(m.body || ''); ctx.toast && ctx.toast('copied'); } catch (err) { ctx.toast && ctx.toast('could not copy'); }
+        return;
+      }
+      if (what === 'discard') {
+        try { await ctx.store.discard(m.client_id); done(); }
+        catch (err) { ctx.toast && ctx.toast('could not remove that'); }
+      }
+    });
+    return gone;
+  }
+
   const wrap = sheet(
     '<div class="sheet msheet">' +
       '<div class="rxrow">' +
