@@ -2,7 +2,7 @@
    of the chat list, and a full-screen viewer that walks through one person's
    stories in order. A story that has expired is not in the list at all; the
    query asks the server for the live ones and the app never invents one. */
-import { h, icon, esc, avatar, stamp, toast } from '../ui.js?b=f4a3ff3643';
+import { h, icon, esc, avatar, stamp, toast } from '../ui.js?b=1df97b0aae';
 
 const seenKey = (uid) => 'hush-story-seen-' + uid;
 
@@ -59,9 +59,16 @@ export async function mountStories(ctx, host) {
   }
   const byId = new Map(people.map((p) => [p.id, p]));
 
-  /* seen rings live on the device: it is a read state, not a fact about the
-     account, and it must work with no connection */
+  /* seen rings come from the device and from the server: the device copy keeps
+     them right with no connection, and the server copy means a story watched on
+     another phone is not new here */
   const seenSet = new Set(loadSeen(ctx.me.id));
+  try {
+    const mine = await ctx.api.storyViews(ctx.me.id);
+    (mine || []).forEach((r) => seenSet.add(r.story_id));
+  } catch (e) {
+    /* offline: the device copy stands on its own */
+  }
 
   const strip = document.createElement('div');
   strip.className = 'stories';
@@ -141,7 +148,11 @@ export function story(ctx, params) {
       bar.classList.add('fill');
     }
     rememberSeen(ctx.me.id, s.id);
-    if (ctx.api.markStorySeen) ctx.api.markStorySeen(s.id, ctx.me.id).catch(() => {});
+    /* your own story is not a view: the old app never recorded one, and
+       counting yourself would inflate the number the owner sees */
+    if (s.owner !== ctx.me.id && ctx.api.markStorySeen) {
+      ctx.api.markStorySeen(s.id, ctx.me.id).catch(() => {});
+    }
     timer = setTimeout(() => show(i + 1), 5000);
   }
 
