@@ -4,6 +4,7 @@
 import { h, icon, esc, initial, toast, avatar } from '../ui.js';
 import * as theme from '../theme.js';
 import * as recovery from '../recovery.js';
+import * as owner from '../owner.js';
 import { compressImage, pickFile, stamp } from '../image.js';
 
 const SVG = /^<span[^>]*>|<\/span>$/g;
@@ -113,7 +114,8 @@ export function profile(ctx) {
       /* offline: fall back to what we know */
     }
     const name = (row && (row.display_name || row.username)) || ctx.me.name || '';
-    el.querySelector('#name').textContent = name;
+    await owner.load(ctx, [ctx.me.id]);
+    el.querySelector('#name').innerHTML = esc(name) + owner.badge(ctx.me.id);
     el.querySelector('#handle').textContent = row ? joined(row.created_at) : '';
     const wrap = el.querySelector('#avwrap');
     wrap.innerHTML = avatar(row || { username: name }, { big: true });
