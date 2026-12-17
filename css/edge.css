@@ -630,21 +630,28 @@ header.chat .who .sub { font-size: 11.5px; color: var(--tx2); margin-top: 1px; }
 /* ---- a group call: the same window, a grid of people --------------------- */
 .callwrap.group { justify-content: flex-start; padding-top: calc(env(safe-area-inset-top, 0px) + 16px); }
 .callwrap.group .chead { position: relative; z-index: 2; margin-bottom: 10px; width: 100%;
-  padding: 10px 0 14px; background: linear-gradient(to bottom, rgba(0,0,0,.66), transparent); }
+  padding: 10px 0 18px; background: linear-gradient(to bottom, rgba(0,0,0,.92), rgba(0,0,0,.55) 60%, transparent);
+  text-shadow: 0 1px 8px rgba(0,0,0,.9); }
 .callwrap.group .cwho { font-size: 16px; }
-.callwrap.group .cstate { font-size: 12px; }
-.callwrap.group .cgrid { position: absolute; inset: 0; z-index: 0; display: grid; gap: 3px;
+.callwrap.group .cstate { font-size: 12px; color: #fff; opacity: .88; }
+/* the tiles stop above the control band, so nothing is cut in half by a button */
+.callwrap.group .cgrid { position: absolute; inset: 0 0 88px 0; z-index: 0; display: grid; gap: 3px;
   grid-template-columns: repeat(2, 1fr); grid-auto-rows: 1fr; background: #05070a; }
 .callwrap.group .cgrid:has(.gtile:only-child) { grid-template-columns: 1fr; }
 /* three people: one big tile across the top, two under it, so there is no
    empty quarter sitting in the middle of a call */
 .callwrap.group .cgrid[data-n="3"] .gtile:first-child { grid-column: span 2; }
+.callwrap.group .cgrid[data-n="2"] { grid-template-columns: 1fr; }
+.callwrap.group .cgrid[data-n="2"] .gtile.self { position: absolute; right: 12px; top: 12px;
+  width: 96px; height: 136px; border-radius: 14px; overflow: hidden; border: 1px solid var(--line2); }
 .gtile { position: relative; overflow: hidden; background: #0a0d10; }
 .gtile video { width: 100%; height: 100%; object-fit: cover; display: block; }
 .gtile.self video { transform: scaleX(-1); }
 .gtile .gname { position: absolute; left: 8px; bottom: 8px; font-size: 11px; color: #fff;
   background: rgba(0,0,0,.5); padding: 3px 8px; border-radius: 999px; backdrop-filter: blur(6px); }
-.callwrap.group .cbar { margin-top: auto; margin-bottom: 6px; position: relative; z-index: 3; }
+.callwrap.group .cbar { position: absolute; left: 0; right: 0; bottom: 0; height: 88px; z-index: 3;
+  margin: 0; display: flex; align-items: center; justify-content: center;
+  background: rgba(5,7,10,.94); backdrop-filter: blur(10px); border-top: 1px solid var(--line2); }
 .callwrap.mini.group .cgrid { grid-template-columns: 1fr; }
 .callwrap.mini.group .cbar { display: none; }
 
@@ -656,3 +663,21 @@ header.chat .who .sub { font-size: 11.5px; color: var(--tx2); margin-top: 1px; }
 .gcallbar .gtxt { flex: 1; font-size: 12.5px; color: var(--tx); }
 .gcallbar .mini.join { background: var(--acc); color: #06080a; border: 0; border-radius: 999px;
   padding: 7px 16px; font-size: 12.5px; font-weight: 500; }
+
+/* ---- presence ------------------------------------------------------------ */
+.avwrap { position: relative; flex: none; display: inline-flex; }
+.pdot { position: absolute; right: 0; bottom: 0; width: 11px; height: 11px; border-radius: 50%;
+  border: 2px solid var(--bg); background: #34d399; }
+.pdot.away { background: transparent; border-color: var(--bg); box-shadow: inset 0 0 0 2px #fbbf24; }
+.pdot.dnd { background: #ff4d4d; }
+.srow .sv { margin-left: auto; margin-right: 8px; font-size: 12.5px; color: var(--tx2); }
+.srow [class^="pdot"] { position: static; }
+.srow .i { display: flex; align-items: center; justify-content: center; width: 18px; }
+.psheet .prow { display: flex; align-items: center; gap: 12px; width: 100%; background: none; border: 0;
+  padding: 14px 18px; font: inherit; font-size: 14.5px; color: var(--tx); text-align: left; }
+.psheet .prow .pl { flex: 1; }
+.psheet .prow .tick2 { color: var(--acc); }
+.pdotbig { width: 10px; height: 10px; border-radius: 50%; background: #34d399; flex: none; }
+.pdotbig.away { background: transparent; box-shadow: inset 0 0 0 2px #fbbf24; }
+.pdotbig.dnd { background: #ff4d4d; }
+.pdotbig.offline { background: transparent; box-shadow: inset 0 0 0 2px var(--line2); }
