@@ -386,6 +386,18 @@ export function createApi({ url = baseUrl(), key = SUPABASE_KEY, fetchImpl = def
       );
     },
 
+    /* posting a story: one row, live for a day, the same shape the old app
+       wrote */
+    addStory(owner, url) {
+      return api.insert('stories', {
+        owner,
+        kind: 'image',
+        media_url: url,
+        caption: '',
+        audience: 'friends',
+      }).then((rows) => (Array.isArray(rows) ? rows[0] : rows));
+    },
+
     /* which stories this account has already seen, from the server, so a story
        watched on one device is not new on the next */
     storyViews(viewer) {
