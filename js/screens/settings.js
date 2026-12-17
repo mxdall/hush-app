@@ -2,6 +2,7 @@
    switches. Anything that needs a feature we have not built is not listed. */
 import { h, icon, esc, toast } from '../ui.js';
 import * as theme from '../theme.js';
+import * as presence from '../presence.js';
 
 const VERSION = '2.0.0';
 
@@ -20,6 +21,10 @@ export function settings(ctx) {
       ).join('') +
       '</div>' +
 
+      '<div class="sec"><div class="micro">you</div></div>' +
+      '<div class="srow" data-act="status"><span class="i" id="pdot">' + presence.dot('online') + '</span>' +
+      '<span class="sl">status</span><span class="sv" id="pval">online</span>' + icon('chev') + '</div>' +
+
       '<div class="sec"><div class="micro">storage</div></div>' +
       '<div class="srow" data-act="cache"><span class="i">' + icon('storage').replace(/^<span[^>]*>|<\/span>$/g, '') + '</span>' +
       '<span>clear the copy on this device</span><span class="val" id="cacheval"></span>' +
@@ -34,6 +39,24 @@ export function settings(ctx) {
   );
 
   el.querySelector('[data-back]').addEventListener('click', () => ctx.back());
+
+  /* the status row: what he is right now, saved to the account */
+  const pval = el.querySelector('#pval');
+  const paintStatus = async () => {
+    const s = await presence.mine(ctx);
+    if (pval) pval.textContent = presence.label(s).toLowerCase();
+    /* the dot has to say the same thing as the word next to it */
+    const d = el.querySelector('#pdot');
+    if (d) d.innerHTML = presence.dot(s) || '<span class="pdot offline"></span>';
+  };
+  paintStatus();
+  const statusRow = el.querySelector('[data-act=status]');
+  if (statusRow) {
+    statusRow.addEventListener('click', async () => {
+      const s = await presence.mine(ctx);
+      presence.sheet(ctx, s, () => paintStatus());
+    });
+  }
 
   /* the theme grid: one tap paints the whole app and saves it to the account */
   const grid = el.querySelector('#themegrid');
