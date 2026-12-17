@@ -74,7 +74,14 @@ async function boot() {
     get me() {
       return state.me;
     },
-    go: (name, params) => router.go(name, params),
+    go: (name, params) => {
+      /* a screen with nobody signed in cannot render: send them to sign in
+         instead of letting it throw on a null account */
+      if (!state.me && name !== 'signin' && name !== 'signup' && name !== 'forgot' && name !== 'firstrun') {
+        return router.replace('signin');
+      }
+      return router.go(name, params);
+    },
     back: () => router.back(),
     signedIn,
     signedOut,
