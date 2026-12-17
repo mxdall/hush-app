@@ -274,6 +274,7 @@ async function boot() {
     signedOut();
   }
   ctx.sessionEnded = sessionEnded;
+  if (api.onExpired) api.onExpired(sessionEnded);
 
   if (state.me) {
     if (session && session.expires_at && session.expires_at < Date.now() + 60000) {
