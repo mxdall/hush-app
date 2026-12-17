@@ -107,12 +107,12 @@ export function setupSheet(ctx, current, onDone) {
     '<div class="micro whead">recovery question</div>' +
     '<div class="rqlist">' +
     QUESTIONS.map(
-      (q) => '<button class="rq" data-q="' + q + '">' + q + '</button>'
+      (q) => '<button class="rq" data-q="' + q + '"><span class="rqt">' + q + '</span><span class="tick2">✓</span></button>'
     ).join('') +
     '<div class="rqown"><input id="rqown" placeholder="or write your own question" maxlength="90"></div>' +
     '<div class="rqans"><input id="rqans" placeholder="your answer" maxlength="90" autocomplete="off"></div>' +
     '</div>' +
-    '<div class="srow" data-rq="save"><span>save the question</span><span class="val" id="rqsay"></span></div>' +
+    '<div class="rqfoot"><div class="btn" data-rq="save">save the question</div><div class="rqsay" id="rqsay"></div></div>' +
     '</div>';
   document.body.appendChild(wrap);
   const own = wrap.querySelector('#rqown');
