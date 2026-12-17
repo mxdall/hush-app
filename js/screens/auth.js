@@ -3,8 +3,8 @@
    spacing, same order. This module only adds the wiring - what happens on
    submit, what the button says while it works, and the one plain line that
    carries an error. */
-import { h, icon, esc } from '../ui.js?b=2b62d8c8a6';
-import * as recovery from '../recovery.js?b=2b62d8c8a6';
+import { h, icon, esc } from '../ui.js?b=54db000109';
+import * as recovery from '../recovery.js?b=54db000109';
 
 const SVG = /^<span[^>]*>|<\/span>$/g;
 
@@ -63,15 +63,17 @@ function ready(btn) {
 function say(el, msg, bad) {
   const box = el.querySelector('.amsg');
   /* if the last session ended on its own, say why instead of looking like a
-     fresh sign-in for no reason */
+     fresh sign-in for no reason. This is the default line, so a later call
+     with a message replaces it rather than the other way round. */
+  let ended = '';
   try {
     if (sessionStorage.getItem('hush-session-ended')) {
       sessionStorage.removeItem('hush-session-ended');
-      box.textContent = 'your session ended. sign in again.';
-      if (sessionStorage.getItem('hush-draft-profile')) box.textContent += ' your edit is still here.';
+      ended = 'your session ended. sign in again.';
+      if (sessionStorage.getItem('hush-draft-profile')) ended += ' your edit is still here.';
     }
   } catch (e) {}
-  box.textContent = msg || '';
+  box.textContent = msg || ended;
   box.classList.toggle('bad', !!bad);
 }
 
@@ -100,6 +102,7 @@ export function signin(ctx) {
     })
   );
   const { user, pass, btn } = wireCommon(el, ctx);
+  say(el, '');
   el.querySelector('[data-act=signup]').addEventListener('click', () => ctx.go('signup'));
   el.querySelector('[data-act=forgot]').addEventListener('click', () => ctx.go('forgot'));
 
