@@ -252,6 +252,18 @@ export function edit(ctx) {
     el.querySelectorAll('.ebs').forEach((b) => b.classList.toggle('on', b.dataset.banner === draft.banner_style));
     el.querySelectorAll('.eemoji').forEach((b) => b.classList.toggle('on', !draft.avatar_url && b.dataset.emoji === draft.avatar_emoji));
     bcount.textContent = String((bio.value || '').length) + '/190';
+    keep();
+  }
+
+  /* what he typed survives a session ending: it is kept here and put back when
+     he opens this screen again after signing in */
+  let ready = false;
+  function keep() {
+    if (!ready) return;
+    try { sessionStorage.setItem('hush-draft-profile', JSON.stringify(draft)); } catch (e) {}
+  }
+  function drop() {
+    try { sessionStorage.removeItem('hush-draft-profile'); } catch (e) {}
   }
 
   (async () => {
@@ -268,9 +280,21 @@ export function edit(ctx) {
       link.value = draft.link || '';
       el.querySelector('#username').value = draft.username;
       if (/^#[0-9a-f]{6}$/i.test(draft.accent || '')) el.querySelector('#anycolour').value = draft.accent;
+      /* a draft kept from before the session ended wins over the saved row */
+      try {
+        const kept = JSON.parse(sessionStorage.getItem('hush-draft-profile') || 'null');
+        if (kept && typeof kept === 'object') {
+          Object.keys(draft).forEach((k) => { if (kept[k] !== undefined && kept[k] !== null) draft[k] = kept[k]; });
+          display.value = draft.display_name || display.value;
+          bio.value = draft.bio || bio.value;
+          pronouns.value = draft.pronouns || pronouns.value;
+          link.value = draft.link || link.value;
+        }
+      } catch (e) {}
+      ready = true;
       paint();
     } catch (e) {
-      toast('could not read your profile. it will save anyway.');
+      toast('could not read your profile. nothing will be saved until this works.');
     }
   })();
 
@@ -338,7 +362,7 @@ export function edit(ctx) {
       return;
     }
     if (what === 'bannerrm') { draft.banner_url = ''; paint(); return; }
-    if (what === 'cancel') return ctx.back();
+    if (what === 'cancel') { drop(); return ctx.back(); }
     if (what === 'save' || what === 'save2') return save();
   });
 
@@ -360,6 +384,7 @@ export function edit(ctx) {
         avatar_url: draft.avatar_url || null,
         banner_url: draft.banner_url || null,
       });
+      drop();
       toast('profile saved');
       ctx.back();
     } catch (e) {
