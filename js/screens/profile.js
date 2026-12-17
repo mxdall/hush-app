@@ -134,6 +134,9 @@ export function profile(ctx) {
       if (nm) nm.style.color = row.accent;
     }
     const banner = el.querySelector('#banner');
+    /* the chosen banner style is what shows when there is no picture, so the
+       picker has to be visible on this screen, not only in the editor */
+    banner.classList.add('bs-' + ((row && row.banner_style) || 'aurora'));
     if (row && row.banner_url) {
       banner.style.backgroundImage = 'url("' + row.banner_url + '")';
       banner.classList.add('has');
