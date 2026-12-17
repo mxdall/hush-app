@@ -7,6 +7,7 @@ import { mountStories } from './stories.js';
 import { compressImage, pickFile, stamp as tick } from '../image.js';
 import * as wallpapers from '../wallpapers.js';
 import { groupAvatar } from './groups.js';
+import * as presence from '../presence.js';
 
 
 function row(chat, profile, name) {
@@ -20,7 +21,7 @@ function row(chat, profile, name) {
     // the peer exists in the DOM, and the watcher reads it to know which chat
     // is open. Renaming it silently kills notifications.
     '<div class="row" data-peer="' + esc(chat.peer) + '">' +
-    avatar(profile, { cls: 'row-av' }) +
+    '<span class="avwrap">' + avatar(profile, { cls: 'row-av' }) + presence.dot(profile && profile.presence) + '</span>' +
     '<div class="mid"><div class="nm">' + esc(name) + '</div>' +
     '<div class="ms">' + esc(body) + '</div></div>' +
     '<span class="right"><div class="tm">' + esc(stamp(last.created_at)) + '</div>' +
