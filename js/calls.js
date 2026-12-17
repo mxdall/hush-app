@@ -590,6 +590,11 @@ export function createCalls(ctx) {
     const n = gcall.peers.size + 1;
     ui.querySelector('#cstate').textContent = n + (n === 1 ? ' person' : ' people');
     grid.dataset.n = String(Math.min(n, 4));
+    /* the other people first and his own tile last: on a group call the space
+       belongs to someone he is not looking at in the mirror */
+    for (const [uid] of gcall.peers) {
+      if (!grid.querySelector('[data-uid="' + uid + '"]')) grid.appendChild(gTile(uid, (gcall.names.get(uid) || uid)));
+    }
     const me = ui.querySelector('[data-uid="' + ctx.me.id + '"]');
     if (!me) {
       const tile = gTile(ctx.me.id, 'you');
@@ -600,9 +605,9 @@ export function createCalls(ctx) {
     } else {
       const v = me.querySelector('video');
       if (localStream && v.srcObject !== localStream) v.srcObject = localStream;
-    }
-    for (const [uid, p] of gcall.peers) {
-      if (!grid.querySelector('[data-uid="' + uid + '"]')) grid.appendChild(gTile(uid, (gcall.names.get(uid) || uid)));
+      /* his own tile was added first, before anyone joined: keep it last so
+         the big tile is always somebody else */
+      if (me !== grid.lastElementChild) grid.appendChild(me);
     }
   }
 
