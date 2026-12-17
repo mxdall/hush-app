@@ -1,15 +1,18 @@
 /* App shell: the route stack and the few pieces that are not part of any one
    screen. Everything visual comes from system.css, which is the approved
    design set. */
+/* The frame is the viewport, and only the viewport. A vh or dvh height here
+   changes under the page as Safari's toolbar collapses, which moves every bar
+   pinned to it, so the frame is taken from the document root instead and the
+   app is pinned to the visual edge with position: fixed. Only the list inside
+   a screen scrolls; the document itself never does. */
 html, body { height: 100%; }
 body {
-  height: 100vh;
-  height: 100dvh;
   overflow: hidden;
   overscroll-behavior: none;
   position: relative;
 }
-#app { position: absolute; inset: 0; }
+#app { position: fixed; inset: 0; }
 
 /* route stack: one screen on top, the last one sliding out under it */
 .rt { position: absolute; inset: 0; display: none; }
