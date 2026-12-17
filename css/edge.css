@@ -642,7 +642,8 @@ header.chat .who .sub { font-size: 11.5px; color: var(--tx2); margin-top: 1px; }
    empty quarter sitting in the middle of a call */
 .callwrap.group .cgrid[data-n="3"] .gtile:first-child { grid-column: span 2; }
 .callwrap.group .cgrid[data-n="2"] { grid-template-columns: 1fr; }
-.callwrap.group .cgrid[data-n="2"] .gtile.self { position: absolute; right: 12px; top: 12px;
+/* the floating self view sits below the header band, never over the name */
+.callwrap.group .cgrid[data-n="2"] .gtile.self { position: absolute; right: 12px; top: 92px;
   width: 96px; height: 136px; border-radius: 14px; overflow: hidden; border: 1px solid var(--line2); }
 .gtile { position: relative; overflow: hidden; background: #0a0d10; }
 .gtile video { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -670,9 +671,11 @@ header.chat .who .sub { font-size: 11.5px; color: var(--tx2); margin-top: 1px; }
   border: 2px solid var(--bg); background: #34d399; }
 .pdot.away { background: transparent; border-color: var(--bg); box-shadow: inset 0 0 0 2px #fbbf24; }
 .pdot.dnd { background: #ff4d4d; }
+.pdot.offline { background: transparent; box-shadow: inset 0 0 0 2px var(--line2); border-color: var(--raise); }
 .srow .sv { margin-left: auto; margin-right: 8px; font-size: 12.5px; color: var(--tx2); }
 .srow [class^="pdot"] { position: static; }
 .srow .i { display: flex; align-items: center; justify-content: center; width: 18px; }
+.psheet .whead { padding: 18px 18px 8px; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--tx2); }
 .psheet .prow { display: flex; align-items: center; gap: 12px; width: 100%; background: none; border: 0;
   padding: 14px 18px; font: inherit; font-size: 14.5px; color: var(--tx); text-align: left; }
 .psheet .prow .pl { flex: 1; }
