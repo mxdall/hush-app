@@ -2,7 +2,7 @@
    live app uses. A tile shows the poster if there is one. Without a poster it
    is a plain row with the same avatar in the same column; the play disc sits
    inline with the caption there. Never a blank box. */
-import { h, icon, esc, avatar, stamp, toast } from '../ui.js?b=1fd4da0a1f';
+import { h, icon, esc, avatar, stamp, toast } from '../ui.js?b=faa09d4304';
 
 export function feed(ctx) {
   const el = h(
