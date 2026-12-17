@@ -11,6 +11,9 @@ import { groupAvatar } from './groups.js';
 import * as presence from '../presence.js';
 import * as owner from '../owner.js';
 
+/* one presence timer for the thread on screen, replaced on every open */
+let presenceTimer = null;
+
 
 function row(chat, profile, name) {
   const last = chat.last || {};
@@ -279,11 +282,15 @@ function bubble(m, me, prev, byId, opts) {
       inner = '';
     }
   }
+  /* own messages say where they got to: one tick sent, two ticks seen, and a
+     word when something did not leave the phone */
   const mark =
     out && m.status === 'pending'
       ? '<span class="tick">sending</span>'
       : out && m.status === 'failed'
       ? '<span class="tick bad">not sent</span>'
+      : out
+      ? '<span class="tick' + (m.seen_at ? ' seen' : '') + '">' + (m.seen_at ? '\u2713\u2713' : '\u2713') + '</span>'
       : '';
   if (!inner) return '';
   const fresh = m.created_at && Date.now() - new Date(m.created_at).getTime() < 2500;
@@ -332,7 +339,7 @@ export function thread(ctx, params) {
       '<header class="chat"><span class="icon" data-back="1">' + icon('back') + '</span>' +
       (groupId ? groupAvatar(group) : avatar(params.profile || { username: peerName })) +
       '<span class="who"><span class="nm">' + esc(groupId ? group.name : peerName) + (groupId ? '' : owner.badge(peer)) + '</span>' +
-      (groupId ? '<span class="sub" id="gsub"></span>' : '') + '</span>' +
+      (groupId ? '<span class="sub" id="gsub"></span>' : '<span class="sub" id="psub"></span>') + '</span>' +
       '<span class="acts">' +
       '<span class="icon" data-act="call">' + icon('call') + '</span>' +
       '<span class="icon" data-act="video">' + icon('video') + '</span>' +
@@ -380,6 +387,32 @@ export function thread(ctx, params) {
   } else {
     paintName();
     if (ctx.bus && ctx.bus.on) ctx.bus.on('nicks', paintName);
+    /* when they were last around, from the presence table, refreshed while the
+       thread is open. A row that is not there means they hid it, so nothing
+       is printed rather than a guess. */
+    const psub = el.querySelector('#psub');
+    const ago = (ms) => {
+      const m = Math.floor(ms / 60000);
+      if (m < 1) return 'just now';
+      if (m < 60) return m + 'm ago';
+      const h = Math.floor(m / 60);
+      if (h < 24) return h + 'h ago';
+      const d = Math.floor(h / 24);
+      return d === 1 ? 'yesterday' : d + 'd ago';
+    };
+    const paintPresence = async () => {
+      if (!psub) return;
+      try {
+        const rows = await ctx.api.presenceFor([peer]);
+        const r = rows && rows[0];
+        if (!r) { psub.textContent = ''; return; }
+        const age = Date.now() - new Date(r.last_seen).getTime();
+        psub.textContent = age < 90000 ? 'online' : 'last seen ' + ago(age);
+      } catch (e) {}
+    };
+    paintPresence();
+    if (presenceTimer) clearInterval(presenceTimer);
+    presenceTimer = setInterval(paintPresence, 30000);
   }
   if (ctx.banner) ctx.banner.setOpenPeer(peer);
   /* who is who in a group: one map, filled from the profiles behind the
