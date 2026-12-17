@@ -1,7 +1,7 @@
 /* Hush service worker: keeps the app shell so a launch with no network opens
    the app instead of the browser's error page. Bump VERSION with each release:
    install fills the new cache, activate deletes the old ones. */
-const VERSION = 'v2-001';
+const VERSION = 'v2-002';
 const CACHE = 'hush-' + VERSION;
 const SHELL = [
   './',
@@ -42,7 +42,11 @@ self.addEventListener('fetch', (e) => {
   const api = /\/(auth|rest|functions)\/v1\//.test(url.pathname) || url.hostname.endsWith('.supabase.co');
   if (api) return;
   e.respondWith(
-    fetch(req)
+    /* no-cache means ask the server every time, revalidating with the copy it
+       already has. Without it the browser's own HTTP cache answers with an old
+       file for minutes after a deploy, which is how a fixed build kept running
+       old code. */
+    fetch(req, { cache: 'no-cache' })
       .then((res) => {
         const copy = res.clone();
         caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
