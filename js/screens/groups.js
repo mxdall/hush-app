@@ -23,6 +23,16 @@ export function groupAvatar(group, { big = false, cls = '' } = {}) {
 function nameOf(row, ctx) {
   const nick = ctx.nickFor ? ctx.nickFor(row.id) : '';
   return nick || row.display_name || row.username || row.id;
+
+/* A name is a name. The handle under it was printing generated ids like
+   @user11f04baf at strangers, which reads as a leak. The handle shows only
+   where it is the way to find someone, and only when there is no name to show. */
+const subLine = (p, ctx) => {
+  const named = (ctx && ctx.nickFor && ctx.nickFor(p && p.id)) || (p && p.display_name);
+  if (named) return '';
+  return '<div class="ms">@' + esc((p && p.username) || '') + '</div>';
+};
+
 }
 
 /* Friends, once, as rows: the picker and the member list both read this. */
@@ -73,7 +83,7 @@ export function newgroup(ctx) {
         (p) =>
           '<div class="row sel" data-id="' + esc(p.id) + '">' + avatar(p) +
           '<div class="mid"><div class="nm">' + esc(nameOf(p, ctx)) + '</div>' +
-          '<div class="ms">@' + esc(p.username || '') + '</div></div>' +
+          subLine(p, ctx) + '</div>' +
           '<span class="chk">' + icon('check') + '</span></div>'
       )
       .join('');
@@ -173,7 +183,7 @@ export function groupinfo(ctx, params) {
           (p) =>
             '<div class="row">' + avatar(p) +
             '<div class="mid"><div class="nm">' + esc(nameOf(p, ctx)) + '</div>' +
-            '<div class="ms">@' + esc(p.username || '') + '</div></div>' +
+            subLine(p, ctx) + '</div>' +
             (mine && p.id !== ctx.me.id ? '<button class="mini rm" data-rm="' + esc(p.id) + '">remove</button>' : '') +
             '</div>'
         )
