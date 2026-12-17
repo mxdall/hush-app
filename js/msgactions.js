@@ -2,7 +2,7 @@
    old app had and this one lost, edit, copy, forward, pin, star and delete.
    Everything here writes to the tables the backend already has, so nothing in
    this file needs a schema change. */
-import { icon, esc } from './ui.js?b=990f6c916d';
+import { icon, esc } from './ui.js?b=1eb908b676';
 
 const EMOJI = ['❤️', '😂', '😮', '😢', '👍', '😡'];
 
@@ -29,7 +29,7 @@ function sheet(html) {
   return wrap;
 }
 
-export function openMenu(ctx, m, { onDone, onReply, names } = {}) {
+export function openMenu(ctx, m, { onDone, onReply, names, groupPin } = {}) {
   const me = ctx.me.id;
   const mine = m.sender === me;
   const done = () => { if (onDone) onDone(); };
@@ -75,12 +75,23 @@ export function openMenu(ctx, m, { onDone, onReply, names } = {}) {
     }
     if (what === 'edit') return editSheet(ctx, m, done);
     if (what === 'forward') return forwardSheet(ctx, m, done);
-    if (what === 'pin' || what === 'star') {
+    if (what === 'pin') {
+      /* a group pins onto the message itself, per channel, the way the old app
+         did; a direct chat pins per account */
       try {
-        await ctx.api.setMark(m.id, me, what, true);
-        ctx.toast && ctx.toast(what === 'pin' ? 'pinned' : 'starred');
+        if (groupPin) await ctx.api.pinMessage(m.id, true);
+        else await ctx.api.setMark(m.id, me, 'pin', true);
+        ctx.toast && ctx.toast('pinned');
         done();
-      } catch (err) { ctx.toast && ctx.toast('could not ' + what); }
+      } catch (err) { ctx.toast && ctx.toast('could not pin'); }
+      return;
+    }
+    if (what === 'star') {
+      try {
+        await ctx.api.setMark(m.id, me, 'star', true);
+        ctx.toast && ctx.toast('starred');
+        done();
+      } catch (err) { ctx.toast && ctx.toast('could not star'); }
       return;
     }
     if (what === 'delete') {
