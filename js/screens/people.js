@@ -35,7 +35,8 @@ export function friends(ctx) {
     try {
       rows = await ctx.api.friendships(ctx.me.id);
     } catch (e) {
-      list.innerHTML = '<div class="empty">could not load your friends. no connection?</div>';
+      const why = ctx.explain ? ctx.explain(e) : 'could not load your friends. try again.';
+      list.innerHTML = '<div class="empty">' + why + '</div>';
       return;
     }
     const incoming = rows.filter((r) => r.status === 'pending' && r.addressee === ctx.me.id);
