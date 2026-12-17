@@ -2,14 +2,14 @@
    Both read the device first and never wait on the network to show something.
    Sending is optimistic: the message appears at once as pending, the queue
    takes it out, and the row swaps to sent when the server answers. */
-import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js?b=b5ad5a4745';
-import * as msgactions from '../msgactions.js?b=b5ad5a4745';
-import { mountStories } from './stories.js?b=b5ad5a4745';
-import { compressImage, pickFile, stamp as tick } from '../image.js?b=b5ad5a4745';
-import * as wallpapers from '../wallpapers.js?b=b5ad5a4745';
-import { groupAvatar } from './groups.js?b=b5ad5a4745';
-import * as presence from '../presence.js?b=b5ad5a4745';
-import * as owner from '../owner.js?b=b5ad5a4745';
+import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js?b=b0f4f0122a';
+import * as msgactions from '../msgactions.js?b=b0f4f0122a';
+import { mountStories } from './stories.js?b=b0f4f0122a';
+import { compressImage, pickFile, stamp as tick } from '../image.js?b=b0f4f0122a';
+import * as wallpapers from '../wallpapers.js?b=b0f4f0122a';
+import { groupAvatar } from './groups.js?b=b0f4f0122a';
+import * as presence from '../presence.js?b=b0f4f0122a';
+import * as owner from '../owner.js?b=b0f4f0122a';
 
 /* the thread menu's glyph, chosen from what the icon set actually has */
 const MENU_ICON = 'dots';
@@ -124,6 +124,7 @@ export function chatlist(ctx) {
       '<div class="disc" data-act="search">' + icon('search') + '</div>' +
       '<div class="me" data-act="you">' + esc(initial(ctx.me.name || '?')) + '</div></header>' +
       '<div class="list" id="list"><div class="empty">loading</div></div>' +
+      '' +
       '</section>'
   );
   const list = el.querySelector('#list');
