@@ -2,14 +2,14 @@
    Both read the device first and never wait on the network to show something.
    Sending is optimistic: the message appears at once as pending, the queue
    takes it out, and the row swaps to sent when the server answers. */
-import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js?b=76fad804a7';
-import * as msgactions from '../msgactions.js?b=76fad804a7';
-import { mountStories } from './stories.js?b=76fad804a7';
-import { compressImage, pickFile, stamp as tick } from '../image.js?b=76fad804a7';
-import * as wallpapers from '../wallpapers.js?b=76fad804a7';
-import { groupAvatar } from './groups.js?b=76fad804a7';
-import * as presence from '../presence.js?b=76fad804a7';
-import * as owner from '../owner.js?b=76fad804a7';
+import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js?b=671fc2e9b0';
+import * as msgactions from '../msgactions.js?b=671fc2e9b0';
+import { mountStories } from './stories.js?b=671fc2e9b0';
+import { compressImage, pickFile, stamp as tick } from '../image.js?b=671fc2e9b0';
+import * as wallpapers from '../wallpapers.js?b=671fc2e9b0';
+import { groupAvatar } from './groups.js?b=671fc2e9b0';
+import * as presence from '../presence.js?b=671fc2e9b0';
+import * as owner from '../owner.js?b=671fc2e9b0';
 
 /* the thread menu's glyph, chosen from what the icon set actually has */
 const MENU_ICON = 'dots';
@@ -938,6 +938,10 @@ export function thread(ctx, params) {
            the creator's own row comes off with it */
         if (!on) {
           allowed.delete(role);
+          /* the creator's own row is not a choice, so when it is all that is
+             left the channel goes back to the whole group, the way clearing
+             every role used to */
+          if (forced && allowed.size === 1 && allowed.has(forced)) allowed.delete(forced);
           if (!allowed.size && forced) {
             await ctx.api.channelPermClear(channelId, forced);
             allowed.delete(forced);
