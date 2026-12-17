@@ -13,6 +13,16 @@ function sheet(html) {
   wrap.className = 'sheetwrap';
   wrap.innerHTML = '<div class="scrim" data-close="1"></div>' + html;
   document.body.appendChild(wrap);
+  /* a sheet opened by a held press is created while the finger is still down,
+     so the click that ends that same gesture lands on the new scrim and shuts
+     it again. Swallow clicks on the scrim for the first moment only. */
+  wrap.dataset.t0 = String(Date.now());
+  wrap.addEventListener('click', (e) => {
+    if (Date.now() - Number(wrap.dataset.t0) < 600 && (e.target === wrap || e.target.closest('[data-close]'))) {
+      e.stopPropagation();
+      e.preventDefault();
+    }
+  }, true);
   return wrap;
 }
 
