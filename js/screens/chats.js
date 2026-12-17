@@ -2,14 +2,14 @@
    Both read the device first and never wait on the network to show something.
    Sending is optimistic: the message appears at once as pending, the queue
    takes it out, and the row swaps to sent when the server answers. */
-import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js?b=6996331b7b';
-import * as msgactions from '../msgactions.js?b=6996331b7b';
-import { mountStories } from './stories.js?b=6996331b7b';
-import { compressImage, pickFile, stamp as tick } from '../image.js?b=6996331b7b';
-import * as wallpapers from '../wallpapers.js?b=6996331b7b';
-import { groupAvatar } from './groups.js?b=6996331b7b';
-import * as presence from '../presence.js?b=6996331b7b';
-import * as owner from '../owner.js?b=6996331b7b';
+import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js?b=c4b43615ef';
+import * as msgactions from '../msgactions.js?b=c4b43615ef';
+import { mountStories } from './stories.js?b=c4b43615ef';
+import { compressImage, pickFile, stamp as tick } from '../image.js?b=c4b43615ef';
+import * as wallpapers from '../wallpapers.js?b=c4b43615ef';
+import { groupAvatar } from './groups.js?b=c4b43615ef';
+import * as presence from '../presence.js?b=c4b43615ef';
+import * as owner from '../owner.js?b=c4b43615ef';
 
 /* the thread menu's glyph, chosen from what the icon set actually has */
 const MENU_ICON = 'dots';
@@ -863,8 +863,11 @@ export function thread(ctx, params) {
         sheet.remove();
         askName('new channel', '', async (name) => {
           try {
-            await ctx.api.channelCreate(groupId, name);
-            await loadChannels();
+            /* the new channel opens, the way the old app left you in it */
+            const made = await ctx.api.channelCreate(groupId, name);
+            const madeId = Array.isArray(made) ? (made[0] && made[0].id) || made[0] : (made && made.id) || null;
+            await loadChannels(madeId || undefined);
+            await render();
             toast('#' + name.toLowerCase().replace(/\s+/g, '-') + ' created');
           } catch (e) {
             toast(e.status === 0 ? 'no connection. try again when you are back.' : 'could not create that channel');
