@@ -3,8 +3,8 @@
    spacing, same order. This module only adds the wiring - what happens on
    submit, what the button says while it works, and the one plain line that
    carries an error. */
-import { h, icon, esc } from '../ui.js?b=5e08de4e4f';
-import * as recovery from '../recovery.js?b=5e08de4e4f';
+import { h, icon, esc } from '../ui.js?b=5544627064';
+import * as recovery from '../recovery.js?b=5544627064';
 
 const SVG = /^<span[^>]*>|<\/span>$/g;
 
