@@ -15,6 +15,7 @@ import * as storyScreens from './screens/stories.js';
 import { toast, tabbar, icon } from './ui.js';
 import * as theme from './theme.js';
 import { createBanner } from './banner.js';
+import { createCalls } from './calls.js';
 import * as groupScreens from './screens/groups.js';
 
 /* The Android wrapper reads this exact key and expects { access_token,
@@ -241,6 +242,11 @@ async function boot() {
     if (res && res.added > 0) banner.maybe();
   });
 
+  /* calls: one instance for the life of the app, so a ring can arrive from any
+     screen and the floating window keeps running while he reads a chat */
+  const calls = createCalls(ctx);
+  ctx.calls = calls;
+
   ctx.router = router;
   ctx.startSync = startSync;
 
@@ -250,6 +256,7 @@ async function boot() {
     loadNicknames();
     loadBlocked();
     startSync();
+    calls.listen();
   } else {
     router.replace('signin');
   }
