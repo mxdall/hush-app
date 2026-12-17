@@ -127,6 +127,9 @@ body {
 .av.has-img img, .avbig.has-img img {
   position: absolute; inset: 0; width: 100%; height: 100%;
   object-fit: cover; display: block; border-radius: 50%;
+  /* a phone photo is tall and a face sits in its upper part: crop from there
+     rather than the exact middle, which lands on a chest or a wall */
+  object-position: 50% 25%;
 }
 .row-av { flex: none; }
 
