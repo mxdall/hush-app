@@ -3,6 +3,7 @@
 import { h, icon, esc, toast } from '../ui.js';
 import * as theme from '../theme.js';
 import * as presence from '../presence.js';
+import * as recovery from '../recovery.js';
 
 const VERSION = '2.0.0';
 
@@ -25,6 +26,11 @@ export function settings(ctx) {
       '<div class="srow" data-act="status"><span class="i" id="pdot">' + presence.dot('online') + '</span>' +
       '<span class="sl">status</span><span class="sv" id="pval">online</span>' + icon('chev') + '</div>' +
 
+      '<div class="sec"><div class="micro">account</div></div>' +
+      '<div class="srow" data-act="recovery"><span class="i">' + icon('lock').replace(/^<span[^>]*>|<\/span>$/g, '') + '</span>' +
+      '<span>recovery question</span><span class="val" id="recval">not set</span>' +
+      '<span class="chev">' + icon('chev').replace(/^<span[^>]*>|<\/span>$/g, '') + '</span></div>' +
+
       '<div class="sec"><div class="micro">storage</div></div>' +
       '<div class="srow" data-act="cache"><span class="i">' + icon('bin').replace(/^<span[^>]*>|<\/span>$/g, '') + '</span>' +
       '<span>clear the copy on this device</span><span class="val" id="cacheval"></span>' +
@@ -37,6 +43,23 @@ export function settings(ctx) {
   );
 
   el.querySelector('[data-back]').addEventListener('click', () => ctx.back());
+
+  /* the recovery question: set here, shown back to him on the way in when a
+     password is lost */
+  const recval = el.querySelector('#recval');
+  const paintRec = async () => {
+    if (!recval) return;
+    const q = localStorage.getItem('hush-recovery-question') || '';
+    let set = '';
+    try {
+      set = (JSON.parse(q) || {})[await recovery.whoami(ctx)] || '';
+    } catch (e) {}
+    recval.textContent = set ? 'set' : 'not set';
+  };
+  paintRec();
+  el.querySelector('[data-act=recovery]').addEventListener('click', () =>
+    recovery.setupSheet(ctx, '', () => paintRec())
+  );
 
   /* the status row: what he is right now, saved to the account */
   const pval = el.querySelector('#pval');
