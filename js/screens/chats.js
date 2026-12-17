@@ -427,8 +427,8 @@ export function thread(ctx, params) {
     const old = document.querySelector('.sheetwrap');
     if (old) old.remove();
     const sheet = h(
-      '<div class="sheetwrap"><div class="sheet wallsheet">' +
-        '<div class="whead">chat background</div>' +
+      '<div class="sheetwrap"><div class="scrim" data-close="1"></div><div class="sheet wallsheet">' +
+        '<div class="micro whead">chat background</div>' +
         '<div class="wallgrid">' +
         wallpapers.PRESETS.map((w) =>
           '<button class="wsw' + (w.id === wall ? ' on' : '') + '" data-wall="' + w.id + '">' +
@@ -442,7 +442,7 @@ export function thread(ctx, params) {
     document.body.appendChild(sheet);
     const close = () => sheet.remove();
     sheet.addEventListener('click', async (ev) => {
-      if (ev.target === sheet) return close();
+      if (ev.target === sheet || ev.target.closest('[data-close]')) return close();
       const b = ev.target.closest('[data-wall]');
       if (!b) return;
       const id = b.dataset.wall;
@@ -810,6 +810,10 @@ export function thread(ctx, params) {
       if (rows && rows[0]) {
         const head = el.querySelector('header.chat .av, header.chat .avbig');
         if (head) head.outerHTML = avatar(rows[0]);
+        /* the name too: a route that arrives with only a peer id (the Android
+           wrapper, a banner tap) would otherwise show the raw uuid */
+        const nmEl = el.querySelector('header.chat .who .nm');
+        if (nmEl) nmEl.textContent = (ctx.nickFor && ctx.nickFor(peer)) || rows[0].display_name || rows[0].username || peer;
       }
     } catch (e) {
       /* offline: the initial stays, which is the honest empty state */
