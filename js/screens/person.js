@@ -1,8 +1,8 @@
 /* One person: their picture, their banner, their name, when they joined, the
    counts we can actually read, and the way into the conversation. Every path
    into a person lands here, and there is always a way back. */
-import { h, icon, esc, avatar, stamp, toast } from '../ui.js?b=c9ae564f65';
-import * as owner from '../owner.js?b=c9ae564f65';
+import { h, icon, esc, avatar, stamp, toast } from '../ui.js?b=e15eda1488';
+import * as owner from '../owner.js?b=e15eda1488';
 
 export function person(ctx, params) {
   const peer = params.peer;
@@ -167,8 +167,8 @@ export function person(ctx, params) {
     if (!row) return;
     const name = row.display_name || row.username || peer;
     const nick = (ctx.nickFor && ctx.nickFor(peer)) || '';
-    await owner.load(ctx, [id]);
-    el.querySelector('#name').innerHTML = '<span class="nmt">' + esc(nick || name) + '</span>' + owner.badge(id);
+    await owner.load(ctx, [peer]);
+    el.querySelector('#name').innerHTML = '<span class="nmt">' + esc(nick || name) + '</span>' + owner.badge(peer);
     el.querySelector('#name').dataset.real = name;
     el.querySelector('#avwrap').innerHTML = avatar(row, { big: true });
     if (row.banner_url) {
