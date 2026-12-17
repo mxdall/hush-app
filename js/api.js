@@ -234,6 +234,12 @@ export function createApi({ url = baseUrl(), key = SUPABASE_KEY, fetchImpl = def
       return api.select('profiles', 'select=*&id=eq.' + encodeURIComponent(id) + '&limit=1');
     },
 
+    /* one call to a database function; used where a rule has to run on the
+       server rather than in the client */
+    rpc(name, body) {
+      return request('/rest/v1/rpc/' + encodeURIComponent(name), { method: 'POST', body: body || {} });
+    },
+
     updateProfile(id, patch) {
       return api.update('profiles', 'id=eq.' + encodeURIComponent(id), patch);
     },
