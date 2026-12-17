@@ -82,7 +82,9 @@ export function profile(ctx) {
     try {
       const blob = await compressImage(file, kind === 'avatar' ? { max: 512, quality: 0.86 } : { max: 1600, quality: 0.8 });
       const ext = blob.type === 'image/png' ? 'png' : 'jpg';
-      const path = kind + 's/' + ctx.me.id + '-' + stamp() + '.' + ext;
+      /* the storage policy allows a write only under a folder named after the
+         account, so the path starts with the id, the way the old client's did */
+      const path = ctx.me.id + '/' + kind + '-' + stamp() + '.' + ext;
       const url = await ctx.api.upload(blob, path);
       const patch = kind === 'avatar' ? { avatar_url: url } : { banner_url: url };
       await ctx.api.updateProfile(ctx.me.id, patch);
@@ -313,7 +315,9 @@ export function edit(ctx) {
     try {
       const blob = await compressImage(file, kind === 'avatar' ? { max: 512, quality: 0.86 } : { max: 1600, quality: 0.8 });
       const ext = blob.type === 'image/png' ? 'png' : 'jpg';
-      const path = kind + 's/' + ctx.me.id + '-' + stamp() + '.' + ext;
+      /* the storage policy allows a write only under a folder named after the
+         account, so the path starts with the id, the way the old client's did */
+      const path = ctx.me.id + '/' + kind + '-' + stamp() + '.' + ext;
       const url = await ctx.api.upload(blob, path);
       if (kind === 'avatar') { draft.avatar_url = url; draft.avatar_emoji = ''; }
       else draft.banner_url = url;
