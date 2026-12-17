@@ -1,8 +1,8 @@
 /* One person: their picture, their banner, their name, when they joined, the
    counts we can actually read, and the way into the conversation. Every path
    into a person lands here, and there is always a way back. */
-import { h, icon, esc, avatar, stamp, toast } from '../ui.js?b=6996331b7b';
-import * as owner from '../owner.js?b=6996331b7b';
+import { h, icon, esc, avatar, stamp, toast } from '../ui.js?b=c4b43615ef';
+import * as owner from '../owner.js?b=c4b43615ef';
 
 export function person(ctx, params) {
   const peer = params.peer;
