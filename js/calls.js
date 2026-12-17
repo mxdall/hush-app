@@ -425,6 +425,14 @@ export function createCalls(ctx) {
   }
 
   function teardown() {
+    if (gcall) {
+      for (const [, p] of gcall.peers) { try { p.pc.close(); } catch (e) {} }
+      gcall = null;
+    }
+    if (gchan) {
+      try { gchan.close(); } catch (e) {}
+      gchan = null;
+    }
     clearTimeout(ringTimeout);
     ringTimeout = null;
     clearInterval(tick);
@@ -526,9 +534,273 @@ export function createCalls(ctx) {
     }
   }
 
+
+  /* ---- group calls ---------------------------------------------------
+     A group call is a mesh: every person holds one connection to every other
+     person, and the same relay carries them all. The room is a broadcast
+     channel named after the call row, so anyone who knows the call id is in the
+     same room, and the row itself is what tells the others a call started. */
+  let gcall = null; // { id, groupId, kind, peers: Map(userId -> {pc, stream}), names: Map }
+  let gchan = null;
+  let groupRing = null;
+
+  function gTile(userId, name) {
+    const tile = h(
+      '<div class="gtile" data-uid="' + esc(userId) + '">' +
+        '<video autoplay playsinline muted></video>' +
+        '<audio autoplay></audio>' +
+        '<span class="gname">' + esc(name || '') + '</span></div>'
+    );
+    return tile;
+  }
+
+  function gWindow() {
+    if (ui) return ui;
+    ui = h(
+      '<div class="callwrap group" id="callwrap">' +
+        '<div class="cgrid" id="cgrid"></div>' +
+        '<div class="chead"><div class="cwho" id="cwho"></div><div class="cstate" id="cstate"></div></div>' +
+        '<div class="cbar" id="cbar">' +
+        '<button class="cbtn" data-cact="mute">' + icon('mic') + '</button>' +
+        '<button class="cbtn" data-cact="cam">' + icon('camera') + '</button>' +
+        '<button class="cbtn" data-cact="flip">' + icon('flip') + '</button>' +
+        '<button class="cbtn hang" data-cact="hang">' + icon('call') + '</button>' +
+        '<button class="cbtn" data-cact="mini">' + icon('chev') + '</button>' +
+        '</div></div>'
+    );
+    document.body.appendChild(ui);
+    ui.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-cact]');
+      if (!b) return;
+      const act = b.dataset.cact;
+      if (act === 'mute') toggleMic();
+      else if (act === 'cam') toggleCam();
+      else if (act === 'flip') flip();
+      else if (act === 'mini') setMini(!mini);
+      else if (act === 'hang') leaveGroup();
+    });
+    dragMini();
+    return ui;
+  }
+
+  function gPaint() {
+    if (!ui || !gcall) return;
+    const grid = ui.querySelector('#cgrid');
+    ui.querySelector('#cwho').textContent = gcall.title || 'group call';
+    const n = gcall.peers.size + 1;
+    ui.querySelector('#cstate').textContent = n + (n === 1 ? ' person' : ' people');
+    grid.dataset.n = String(Math.min(n, 4));
+    const me = ui.querySelector('[data-uid="' + ctx.me.id + '"]');
+    if (!me) {
+      const tile = gTile(ctx.me.id, 'you');
+      const v = tile.querySelector('video');
+      if (localStream) v.srcObject = localStream;
+      tile.classList.add('self');
+      grid.appendChild(tile);
+    } else {
+      const v = me.querySelector('video');
+      if (localStream && v.srcObject !== localStream) v.srcObject = localStream;
+    }
+    for (const [uid, p] of gcall.peers) {
+      if (!grid.querySelector('[data-uid="' + uid + '"]')) grid.appendChild(gTile(uid, (gcall.names.get(uid) || uid)));
+    }
+  }
+
+  function gName(uid) {
+    if (!gcall) return uid;
+    if (gcall.names.has(uid)) return gcall.names.get(uid);
+    gcall.names.set(uid, uid);
+    personFor(uid).then((p) => {
+      const nm = (ctx.nickFor && ctx.nickFor(uid)) || p.display_name || p.username || uid;
+      gcall.names.set(uid, nm);
+      const tile = ui && ui.querySelector('[data-uid="' + uid + '"] .gname');
+      if (tile) tile.textContent = nm;
+    });
+    return uid;
+  }
+
+  function gPC(uid, initiator) {
+    if (!gcall) return null;
+    if (gcall.peers.has(uid)) return gcall.peers.get(uid).pc;
+    const pc = new RTCPeerConnection(iceConfig());
+    const entry = { pc, stream: null };
+    gcall.peers.set(uid, entry);
+    pc.onicecandidate = (e) => {
+      if (e.candidate) gchan && gchan.send('ice', { to: uid, from: ctx.me.id, candidate: e.candidate.toJSON() });
+    };
+    pc.ontrack = (e) => {
+      const stream = (e.streams && e.streams[0]) || new MediaStream([e.track]);
+      entry.stream = stream;
+      const tile = ui && ui.querySelector('[data-uid="' + uid + '"]');
+      if (tile) {
+        const v = tile.querySelector('video');
+        const a = tile.querySelector('audio');
+        v.muted = true;
+        if (v.srcObject !== stream) v.srcObject = stream;
+        if (a.srcObject !== stream) a.srcObject = stream;
+      }
+      gPaint();
+    };
+    if (localStream) for (const tr of localStream.getTracks()) pc.addTrack(tr, localStream);
+    return pc;
+  }
+
+  async function gOffer(uid) {
+    const pc = gPC(uid, true);
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    gchan.send('offer', { to: uid, from: ctx.me.id, sdp: { type: pc.localDescription.type, sdp: pc.localDescription.sdp } });
+  }
+
+  async function startGroup(groupId, kind = 'audio') {
+    if (call || gcall) {
+      toast('you are already on a call');
+      return;
+    }
+    const id = 'gc-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
+    const groups = (await ctx.store.getMeta('groups', [])) || [];
+    const group = groups.find((g) => g.id === groupId);
+    gcall = { id, groupId, kind, title: group ? group.name : 'group call', peers: new Map(), names: new Map() };
+    gWindow();
+    gPaint();
+    try {
+      attachLocal(await getMedia(kind));
+    } catch (e) {
+      toast(e.message || 'no camera or microphone');
+      teardown();
+      return;
+    }
+    camOn = kind === 'video';
+    micOn = true;
+    gPaint();
+    gchan = openChannel(id);
+    wireGroupChannel();
+    try {
+      await client().from('group_calls').insert({ id, group_id: groupId, kind, status: 'active', started_by: ctx.me.id });
+      await client().from('group_call_members').insert({ call_id: id, user_id: ctx.me.id, status: 'joined' });
+    } catch (e) {
+      /* the room still works while he is in it; the row is what invites others */
+    }
+    /* tell the group there is a call, on a channel per group */
+    try {
+      const ringChan = client().channel('hush-group-' + groupId);
+      ringChan.subscribe((s) => {
+        if (s === 'SUBSCRIBED') {
+          ringChan.send({ type: 'broadcast', event: 'gcall', payload: { id, groupId, kind, by: ctx.me.id, title: gcall.title } });
+          setTimeout(() => { try { client().removeChannel(ringChan); } catch (e) {} }, 4000);
+        }
+      });
+    } catch (e) {}
+  }
+
+  async function joinGroup(row) {
+    if (call || gcall) return;
+    if (!row || !row.id) return;
+    gcall = { id: row.id, groupId: row.groupId || row.group_id, kind: row.kind || 'audio', title: row.title || 'group call', peers: new Map(), names: new Map() };
+    gWindow();
+    gPaint();
+    try {
+      attachLocal(await getMedia(gcall.kind));
+    } catch (e) {
+      toast(e.message || 'no camera or microphone');
+      teardown();
+      return;
+    }
+    camOn = gcall.kind === 'video';
+    micOn = true;
+    gchan = openChannel(gcall.id);
+    wireGroupChannel();
+    /* the people already in the room make the offers; the newcomer says hello
+       and answers them */
+    gchan.send('join', { from: ctx.me.id, kind: gcall.kind });
+    gPaint();
+    try {
+      await client().from('group_call_members').insert({ call_id: gcall.id, user_id: ctx.me.id, status: 'joined' });
+    } catch (e) {}
+  }
+
+  function wireGroupChannel() {
+    gchan.on('join', async (p) => {
+      if (!gcall || !p || p.from === ctx.me.id) return;
+      gName(p.from);
+      gPaint();
+      /* someone arrived after me: I offer to them */
+      await gOffer(p.from);
+    });
+    gchan.on('offer', async (p) => {
+      if (!gcall || !p || p.to !== ctx.me.id) return;
+      const pc = gPC(p.from, false);
+      await pc.setRemoteDescription(new RTCSessionDescription(p.sdp));
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      gchan.send('answer', { to: p.from, from: ctx.me.id, sdp: { type: pc.localDescription.type, sdp: pc.localDescription.sdp } });
+      gName(p.from);
+      gPaint();
+    });
+    gchan.on('answer', async (p) => {
+      if (!gcall || !p || p.to !== ctx.me.id) return;
+      const entry = gcall.peers.get(p.from);
+      if (!entry) return;
+      try { await entry.pc.setRemoteDescription(new RTCSessionDescription(p.sdp)); } catch (e) {}
+    });
+    gchan.on('ice', async (p) => {
+      if (!gcall || !p || p.to !== ctx.me.id) return;
+      const entry = gcall.peers.get(p.from);
+      if (!entry) return;
+      try { await entry.pc.addIceCandidate(new RTCIceCandidate(p.candidate)); } catch (e) {}
+    });
+    gchan.on('leave', (p) => {
+      if (!gcall || !p) return;
+      const entry = gcall.peers.get(p.from);
+      if (entry) {
+        try { entry.pc.close(); } catch (e) {}
+        gcall.peers.delete(p.from);
+      }
+      const tile = ui && ui.querySelector('[data-uid="' + p.from + '"]');
+      if (tile) tile.remove();
+      gPaint();
+    });
+  }
+
+  async function leaveGroup() {
+    if (!gcall) return;
+    const id = gcall.id;
+    try { gchan && gchan.send('leave', { from: ctx.me.id }); } catch (e) {}
+    (async () => {
+      try {
+        await client().from('group_call_members').update({ status: 'left' }).eq('call_id', id).eq('user_id', ctx.me.id);
+      } catch (e) {}
+    })();
+    teardown();
+  }
+
+  /* hearing that a group call started: a line in the group thread, one tap in */
+  let groupRingKey = '';
+  function listenGroups(groups) {
+    const key = (groups || []).map((g) => g.id).sort().join(',');
+    if (key === groupRingKey) return; // already listening to exactly these
+    groupRingKey = key;
+    if (!groups || !groups.length) return;
+    try {
+      for (const g of groups) {
+        const c = client().channel('hush-group-' + g.id);
+        c.on('broadcast', { event: 'gcall' }, ({ payload }) => {
+          if (!payload || !payload.id || payload.by === ctx.me.id) return;
+          if (call || gcall) return;
+          if (ctx.bus) ctx.bus.emit('gcall', payload);
+        });
+        c.subscribe();
+      }
+    } catch (e) {}
+  }
+
   return {
     start,
     incoming,
+    startGroup,
+    joinGroup,
+    leaveGroup,
+    listenGroups,
     listen,
     hang,
     get busy() { return !!call; },
