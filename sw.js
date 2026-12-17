@@ -1,22 +1,22 @@
 /* Hush service worker: keeps the app shell so a launch with no network opens
    the app instead of the browser's error page. Bump VERSION with each release:
    install fills the new cache, activate deletes the old ones. */
-const VERSION = 'b-389f19d57b';
+const VERSION = 'b-69abc5a8dd';
 const CACHE = 'hush-' + VERSION;
 const SHELL = [
   './',
   './index.html',
-  './css/system.css?b=389f19d57b',
-  './css/app.css?b=389f19d57b',
-  './js/app.js?b=389f19d57b',
-  './js/api.js?b=389f19d57b',
-  './js/store.js?b=389f19d57b',
-  './js/sync.js?b=389f19d57b',
-  './js/router.js?b=389f19d57b',
-  './js/ui.js?b=389f19d57b',
-  './js/icons.js?b=389f19d57b',
-  './js/screens/auth.js?b=389f19d57b',
-  './js/screens/chats.js?b=389f19d57b',
+  './css/system.css?b=69abc5a8dd',
+  './css/app.css?b=69abc5a8dd',
+  './js/app.js?b=69abc5a8dd',
+  './js/api.js?b=69abc5a8dd',
+  './js/store.js?b=69abc5a8dd',
+  './js/sync.js?b=69abc5a8dd',
+  './js/router.js?b=69abc5a8dd',
+  './js/ui.js?b=69abc5a8dd',
+  './js/icons.js?b=69abc5a8dd',
+  './js/screens/auth.js?b=69abc5a8dd',
+  './js/screens/chats.js?b=69abc5a8dd',
   './assets/mark.png',
   './manifest.webmanifest',
 ];
