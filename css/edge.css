@@ -851,3 +851,12 @@ header.chat .who .sub { font-size: 11.5px; color: var(--tx2); margin-top: 1px; }
 /* the banner block is hidden until it has a picture, which also hid the chosen
    banner style. A style class now counts as something to show. */
 .pbanner[class*="bs-"] { opacity: 1; }
+
+/* the owner badge: small, red, tight to the name, and never allowed to push the
+   name onto a second line */
+.obadge { display: inline-block; margin-left: 6px; padding: 1px 5px 0;
+  font-family: var(--font-t); font-size: 9px; line-height: 13px; letter-spacing: .08em;
+  text-transform: uppercase; color: #ff3b52; border: 1px solid rgba(255,59,82,.5);
+  border-radius: 4px; vertical-align: 2px; white-space: nowrap; }
+.nm, .pname, .who .nm { display: flex; align-items: baseline; min-width: 0; }
+.nm > .obadge, .pname > .obadge, .who .nm > .obadge { flex: none; }
