@@ -1,11 +1,11 @@
 /* Your profile, and editing it.
    Everything shown comes from the profiles row and the device: no counts are
    invented, and a number that cannot be read is left out rather than guessed. */
-import { h, icon, esc, initial, toast, avatar } from '../ui.js?b=f3725d6f4e';
-import * as theme from '../theme.js?b=f3725d6f4e';
-import * as recovery from '../recovery.js?b=f3725d6f4e';
-import * as owner from '../owner.js?b=f3725d6f4e';
-import { compressImage, pickFile, stamp } from '../image.js?b=f3725d6f4e';
+import { h, icon, esc, initial, toast, avatar } from '../ui.js?b=8361323062';
+import * as theme from '../theme.js?b=8361323062';
+import * as recovery from '../recovery.js?b=8361323062';
+import * as owner from '../owner.js?b=8361323062';
+import { compressImage, pickFile, stamp } from '../image.js?b=8361323062';
 
 const SVG = /^<span[^>]*>|<\/span>$/g;
 
@@ -29,6 +29,9 @@ export function profile(ctx) {
       '<div class="stats" id="stats"></div>' +
       '<div class="pbtns"><div class="btn ghost" data-act="edit">edit profile</div></div></div>' +
       '<div class="pbody"><div class="sec"><div class="micro">account</div></div>' +
+      '<div class="srow" data-act="invite"><span class="i">' + icon('plane').replace(SVG, '') + '</span>' +
+      '<span>invite a friend</span><span class="val">send your link</span>' +
+      '<span class="chev">' + icon('chev').replace(SVG, '') + '</span></div>' +
       '<div class="srow" data-act="recovery"><span class="i">' + icon('lock').replace(SVG, '') + '</span>' +
       '<span>recovery</span><span class="val" id="rec"></span>' +
       '<span class="chev">' + icon('chev').replace(SVG, '') + '</span></div>' +
@@ -67,6 +70,18 @@ export function profile(ctx) {
     recval.textContent = st.text;
   };
   paintRec();
+  /* the old app's invite: a link with your username in it, and whoever opens
+     it is connected to you straight away instead of waiting to be accepted */
+  el.querySelector('[data-act=invite]').addEventListener('click', async () => {
+    const name = (ctx.me && ctx.me.username) || '';
+    const link = location.origin + location.pathname.replace(/index\.html$/, '') + '?invite=' + encodeURIComponent(name);
+    if (navigator.share) {
+      try { await navigator.share({ title: 'Hush', text: 'Message me on Hush', url: link }); return; }
+      catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    try { await navigator.clipboard.writeText(link); ctx.toast && ctx.toast('invite link copied'); }
+    catch (e) { ctx.toast && ctx.toast(link); }
+  });
   el.querySelector('[data-act=recovery]').addEventListener('click', () => {
     recovery.setupSheet(ctx, '', () => paintRec());
   });
