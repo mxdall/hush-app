@@ -351,6 +351,10 @@ export function edit(ctx) {
     }
   }
 
+  /* the cross in the top bar is the same way back as cancel */
+  const closeBtn = el.querySelector('[data-back]');
+  if (closeBtn) closeBtn.addEventListener('click', () => ctx.back());
+
   el.addEventListener('click', (e) => {
     const act = e.target.closest('[data-act]');
     if (!act) return;
