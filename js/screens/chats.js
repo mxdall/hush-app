@@ -3,6 +3,7 @@
    Sending is optimistic: the message appears at once as pending, the queue
    takes it out, and the row swaps to sent when the server answers. */
 import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js';
+import * as msgactions from '../msgactions.js';
 import { mountStories } from './stories.js';
 import { compressImage, pickFile, stamp as tick } from '../image.js';
 import * as wallpapers from '../wallpapers.js';
@@ -266,10 +267,12 @@ function bubble(m, me, prev, byId, opts) {
         '<div class="bub ' + cls + (m.body ? ' with-media' : ' media-only') + '">' +
         q +
         media +
+        (m.forwarded_from ? '<div class="fwd">forwarded</div>' : '') +
         (m.body ? '<div class="cap">' + esc(m.body) + '</div>' : '') +
         '</div>';
     } else if (m.body) {
-      inner = '<div class="bub ' + cls + '">' + q + esc(m.body) + '</div>';
+      const fwd = m.forwarded_from ? '<div class="fwd">forwarded</div>' : '';
+      inner = '<div class="bub ' + cls + '">' + fwd + q + esc(m.body) + '</div>';
     } else {
       inner = '';
     }
@@ -286,7 +289,11 @@ function bubble(m, me, prev, byId, opts) {
      a new day, or a gap of a quarter of an hour. Otherwise the row stays clean
      and the tick still gets its place. */
   const show = needsStamp(m, prev);
-  const line = (show ? esc(stamp(m.created_at)) : '') + mark;
+  const line = (show ? esc(stamp(m.created_at)) : '') + (m.edited_at ? '<span class="ed">edited</span>' : '') + mark;
+  const rx = (opts && opts.rx && m.id) ? opts.rx.get(m.id) : null;
+  const rxHtml = rx && rx.length
+    ? '<div class="rxs">' + rx.map((r) => '<span class="rx1" title="' + esc(r.emoji) + '">' + r.emoji + '</span>').join('') + '</div>'
+    : '';
   /* in a group the reader has to know who is talking: the name goes over the
      first bubble of a run, in that person's own colour, and stops repeating
      until someone else speaks */
@@ -298,6 +305,7 @@ function bubble(m, me, prev, byId, opts) {
     '<div class="grp ' + (out ? 'out' : '') + (fresh ? ' fresh' : '') + (out ? '' : ' in-side') + '" data-cid="' + esc(m.client_id || '') + '" data-id="' + esc(m.id || '') + '">' +
     speaker +
     inner +
+    rxHtml +
     (line ? '<div class="stamp">' + line + '</div>' : '') +
     '</div>'
   );
@@ -525,13 +533,27 @@ export function thread(ctx, params) {
     return list.scrollHeight - list.scrollTop - list.clientHeight < 40;
   }
 
+  let rxMap = new Map();
+
   async function render({ keepScroll = false } = {}) {
     const stick = keepScroll ? atBottom() : true;
     const page = await ctx.store.thread(peer, ctx.me.id, { limit: 40 });
     hasMore = page.hasMore;
     await loadSpeakerNames(page.messages);
+    /* what people put on these messages, read once per paint */
+    const ids = page.messages.map((m) => m.id).filter(Boolean);
+    try {
+      const rows = await ctx.api.reactionsFor(ids);
+      rxMap = new Map();
+      (rows || []).forEach((r) => {
+        if (!rxMap.has(r.message_id)) rxMap.set(r.message_id, []);
+        rxMap.get(r.message_id).push(r);
+      });
+    } catch (e) {
+      rxMap = new Map();
+    }
     list.innerHTML =
-      threadHtml(page.messages, ctx.me.id, groupId ? { names: speakerNames } : null) ||
+      threadHtml(page.messages, ctx.me.id, { rx: rxMap, names: groupId ? speakerNames : null }) ||
       '<div class="empty">no messages yet</div>';
     /* the dots were inside the list that just got replaced */
     dots = null;
@@ -554,7 +576,7 @@ export function thread(ctx, params) {
       });
       hasMore = page.hasMore;
       list.innerHTML =
-        threadHtml(page.messages, ctx.me.id, groupId ? { names: speakerNames } : null) + list.innerHTML;
+        threadHtml(page.messages, ctx.me.id, { rx: rxMap, names: groupId ? speakerNames : null }) + list.innerHTML;
       list.scrollTop = list.scrollHeight - before + keep;
     }
     loading = false;
@@ -639,7 +661,32 @@ export function thread(ctx, params) {
   // a test seam, the same code the sheet calls
   el._sendAttachment = sendAttachment;
 
+  /* a long press opens the message menu; a plain tap still arms a reply */
+  let lpTimer = null;
+  let lpFired = false;
+  const stopLp = () => { if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; } };
+  list.addEventListener('pointerdown', (e) => {
+    const grp = e.target.closest('.grp');
+    if (!grp || !grp.dataset.id) return;
+    lpFired = false;
+    stopLp();
+    lpTimer = setTimeout(async () => {
+      lpFired = true;
+      const page = await ctx.store.thread(peer, ctx.me.id, { limit: 60 });
+      const msg = page.messages.find((x) => x.id === grp.dataset.id);
+      if (!msg) return;
+      msgactions.openMenu(ctx, msg, {
+        onDone: () => render({ keepScroll: true }),
+        onReply: (m2) => { replyTo = m2; paintReply(); input.focus(); },
+      });
+    }, 420);
+  }, { passive: true });
+  ['pointerup', 'pointercancel', 'pointermove', 'pointerleave', 'scroll'].forEach((ev) =>
+    list.addEventListener(ev, stopLp, { passive: true })
+  );
+
   list.addEventListener('click', async (e) => {
+    if (lpFired) { lpFired = false; return; }
     const open = e.target.closest('[data-open]');
     if (open) {
       ctx.go('viewer', { url: open.dataset.open, kind: open.dataset.kind });
