@@ -1,11 +1,11 @@
 /* Your profile, and editing it.
    Everything shown comes from the profiles row and the device: no counts are
    invented, and a number that cannot be read is left out rather than guessed. */
-import { h, icon, esc, initial, toast, avatar } from '../ui.js?b=37469eb326';
-import * as theme from '../theme.js?b=37469eb326';
-import * as recovery from '../recovery.js?b=37469eb326';
-import * as owner from '../owner.js?b=37469eb326';
-import { compressImage, avatarSquare, pickFile, stamp } from '../image.js?b=37469eb326';
+import { h, icon, esc, initial, toast, avatar } from '../ui.js?b=e431cf4614';
+import * as theme from '../theme.js?b=e431cf4614';
+import * as recovery from '../recovery.js?b=e431cf4614';
+import * as owner from '../owner.js?b=e431cf4614';
+import { compressImage, avatarSquare, pickFile, stamp } from '../image.js?b=e431cf4614';
 
 const SVG = /^<span[^>]*>|<\/span>$/g;
 
