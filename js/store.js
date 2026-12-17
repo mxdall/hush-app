@@ -119,6 +119,15 @@ export function createStore(adapter) {
       return rec;
     },
 
+    /* Throw away a message that never reached the server: there is no row to
+       delete there, only this copy on the phone. */
+    async discard(clientId) {
+      const local = await adapter.getBy(MSG, 'client_id', clientId);
+      await adapter.del(OUT, clientId);
+      if (local) await adapter.del(MSG, local.key);
+      return !!local;
+    },
+
     /* Put a failed message back at the end of the queue. */
     async retry(clientId) {
       const local = await adapter.getBy(MSG, 'client_id', clientId);
