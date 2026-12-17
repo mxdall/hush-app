@@ -2,14 +2,14 @@
    Both read the device first and never wait on the network to show something.
    Sending is optimistic: the message appears at once as pending, the queue
    takes it out, and the row swaps to sent when the server answers. */
-import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js?b=c071a046f5';
-import * as msgactions from '../msgactions.js?b=c071a046f5';
-import { mountStories } from './stories.js?b=c071a046f5';
-import { compressImage, pickFile, stamp as tick } from '../image.js?b=c071a046f5';
-import * as wallpapers from '../wallpapers.js?b=c071a046f5';
-import { groupAvatar } from './groups.js?b=c071a046f5';
-import * as presence from '../presence.js?b=c071a046f5';
-import * as owner from '../owner.js?b=c071a046f5';
+import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js?b=f3725d6f4e';
+import * as msgactions from '../msgactions.js?b=f3725d6f4e';
+import { mountStories } from './stories.js?b=f3725d6f4e';
+import { compressImage, pickFile, stamp as tick } from '../image.js?b=f3725d6f4e';
+import * as wallpapers from '../wallpapers.js?b=f3725d6f4e';
+import { groupAvatar } from './groups.js?b=f3725d6f4e';
+import * as presence from '../presence.js?b=f3725d6f4e';
+import * as owner from '../owner.js?b=f3725d6f4e';
 
 /* the thread menu's glyph, chosen from what the icon set actually has */
 const MENU_ICON = 'dots';
@@ -1402,13 +1402,17 @@ export function thread(ctx, params) {
   const stopLp = () => { if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; } };
   list.addEventListener('pointerdown', (e) => {
     const grp = e.target.closest('.grp');
-    if (!grp || !grp.dataset.id) return;
+    if (!grp || (!grp.dataset.id && !grp.dataset.cid)) return;
     lpFired = false;
     stopLp();
     lpTimer = setTimeout(async () => {
       lpFired = true;
       const page = await ctx.store.thread(peer, ctx.me.id, { limit: 60 });
-      const msg = page.messages.find((x) => x.id === grp.dataset.id);
+      /* a message that never reached the server has no id of its own, only the
+         local one it was made with */
+      const msg = grp.dataset.id
+        ? page.messages.find((x) => x.id === grp.dataset.id)
+        : page.messages.find((x) => x.client_id === grp.dataset.cid);
       if (!msg) return;
       msgactions.openMenu(ctx, msg, {
         groupPin: !!groupId,
@@ -1424,8 +1428,23 @@ export function thread(ctx, params) {
     list.addEventListener(ev, stopLp, { passive: true })
   );
 
+  /* a message that says "not sent" is tapped to send it again: the words were
+     an admission with nothing behind them before */
+  async function sendAgain(clientId) {
+    const rec = await ctx.store.retry(clientId);
+    if (!rec) return;
+    toast('sending again');
+    await render({ keepScroll: true });
+    ctx.bus.emit('sync');
+    try { await ctx.sync.once(); } catch (err) { /* it stays in the queue */ }
+    await render({ keepScroll: true });
+    ctx.bus.emit('sync');
+  }
+
   list.addEventListener('click', async (e) => {
     if (lpFired) { lpFired = false; return; }
+    const failed = e.target.closest('.grp[data-cid]');
+    if (failed && !failed.dataset.id) { await sendAgain(failed.dataset.cid); return; }
     const chip = e.target.closest('.rxs .rx1');
     if (chip) {
       const mid = chip.parentElement.dataset.mid;
