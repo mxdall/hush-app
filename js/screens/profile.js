@@ -62,12 +62,8 @@ export function profile(ctx) {
      code: this row must never read not set when a code exists */
   const paintRec = async () => {
     if (!recval) return;
-    const q = await recovery.questionFor(ctx, await recovery.whoami(ctx));
-    let code = false;
-    try {
-      code = !!(await ctx.api.rpc('has_recovery_code'));
-    } catch (e) {}
-    recval.textContent = q || code ? 'set' : 'not set';
+    const st = await recovery.state(ctx);
+    recval.textContent = st.text;
   };
   paintRec();
   el.querySelector('[data-act=recovery]').addEventListener('click', () => {
