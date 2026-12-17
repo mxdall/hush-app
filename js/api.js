@@ -499,6 +499,28 @@ export function createApi({ url = baseUrl(), key = SUPABASE_KEY, fetchImpl = def
       }).then((rows) => (Array.isArray(rows) ? rows[0] : rows));
     },
 
+    /* group channels through the database's own functions, the way the old
+       client read them: the plain table does not carry who may see what, and
+       these do. channel_pins returns the pinned messages of one channel. */
+    groupChannelsFor(groupId) {
+      return api.rpc('group_channels_for', { p_group: groupId });
+    },
+    channelCreate(groupId, name) {
+      return api.rpc('channel_create', { p_group: groupId, p_name: name, p_kind: 'text' });
+    },
+    channelRename(id, name) {
+      return api.rpc('channel_rename', { p_channel: id, p_name: name });
+    },
+    channelDelete(id) {
+      return api.rpc('channel_delete', { p_channel: id });
+    },
+    channelPins(id) {
+      return api.rpc('channel_pins', { p_channel: id });
+    },
+    pinMessage(id, on) {
+      return api.rpc('message_pin', { p_message: id, p_pinned: !!on });
+    },
+
     /* reactions: the database holds one per person per message, so a new one
        replaces the old rather than stacking */
     reactionsFor(ids) {
