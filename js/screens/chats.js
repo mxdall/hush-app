@@ -2,14 +2,14 @@
    Both read the device first and never wait on the network to show something.
    Sending is optimistic: the message appears at once as pending, the queue
    takes it out, and the row swaps to sent when the server answers. */
-import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js?b=63b01d9a3f';
-import * as msgactions from '../msgactions.js?b=63b01d9a3f';
-import { mountStories } from './stories.js?b=63b01d9a3f';
-import { compressImage, pickFile, stamp as tick } from '../image.js?b=63b01d9a3f';
-import * as wallpapers from '../wallpapers.js?b=63b01d9a3f';
-import { groupAvatar } from './groups.js?b=63b01d9a3f';
-import * as presence from '../presence.js?b=63b01d9a3f';
-import * as owner from '../owner.js?b=63b01d9a3f';
+import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js?b=2b62d8c8a6';
+import * as msgactions from '../msgactions.js?b=2b62d8c8a6';
+import { mountStories } from './stories.js?b=2b62d8c8a6';
+import { compressImage, pickFile, stamp as tick } from '../image.js?b=2b62d8c8a6';
+import * as wallpapers from '../wallpapers.js?b=2b62d8c8a6';
+import { groupAvatar } from './groups.js?b=2b62d8c8a6';
+import * as presence from '../presence.js?b=2b62d8c8a6';
+import * as owner from '../owner.js?b=2b62d8c8a6';
 
 /* one presence timer for the thread on screen, replaced on every open */
 let presenceTimer = null;
