@@ -1,8 +1,8 @@
 /* Groups: making one, and the sheet behind a group's name.
    The thread itself is the same screen as a direct chat, because a group is a
    conversation with more people in it, not a different thing. */
-import { h, icon, esc, toast, avatar, initial, toneFor } from '../ui.js?b=1df97b0aae';
-import * as owner from '../owner.js?b=1df97b0aae';
+import { h, icon, esc, toast, avatar, initial, toneFor } from '../ui.js?b=b5ad5a4745';
+import * as owner from '../owner.js?b=b5ad5a4745';
 
 /* The group's face: its emoji on the same disc the app uses for people, so a
    group sits in the chat list without a new kind of object. */
