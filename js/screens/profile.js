@@ -1,11 +1,11 @@
 /* Your profile, and editing it.
    Everything shown comes from the profiles row and the device: no counts are
    invented, and a number that cannot be read is left out rather than guessed. */
-import { h, icon, esc, initial, toast, avatar } from '../ui.js?b=8361323062';
-import * as theme from '../theme.js?b=8361323062';
-import * as recovery from '../recovery.js?b=8361323062';
-import * as owner from '../owner.js?b=8361323062';
-import { compressImage, pickFile, stamp } from '../image.js?b=8361323062';
+import { h, icon, esc, initial, toast, avatar } from '../ui.js?b=938deb8044';
+import * as theme from '../theme.js?b=938deb8044';
+import * as recovery from '../recovery.js?b=938deb8044';
+import * as owner from '../owner.js?b=938deb8044';
+import { compressImage, pickFile, stamp } from '../image.js?b=938deb8044';
 
 const SVG = /^<span[^>]*>|<\/span>$/g;
 
@@ -79,9 +79,39 @@ export function profile(ctx) {
       try { await navigator.share({ title: 'Hush', text: 'Message me on Hush', url: link }); return; }
       catch (e) { if (e && e.name === 'AbortError') return; }
     }
-    try { await navigator.clipboard.writeText(link); ctx.toast && ctx.toast('invite link copied'); }
-    catch (e) { ctx.toast && ctx.toast(link); }
+    /* no share sheet on this device: show the link itself, big enough to read
+       and copy, rather than a toast that carries a long url past the eye */
+    inviteSheet(link);
   });
+
+  function inviteSheet(link) {
+    const old = document.querySelector('.sheetwrap');
+    if (old) old.remove();
+    const wrap = document.createElement('div');
+    wrap.className = 'sheetwrap';
+    wrap.innerHTML =
+      '<div class="scrim" data-close="1"></div>' +
+      '<div class="sheet isheet">' +
+        '<div class="micro whead">invite a friend</div>' +
+        '<p class="isay">send this to someone. opening it connects you both.</p>' +
+        '<div class="ilink" id="ilink"></div>' +
+        '<div class="btn" data-icopy="1">copy link</div>' +
+        '<div class="mopt" data-close="1">close</div>' +
+      '</div>';
+    document.body.appendChild(wrap);
+    const box = wrap.querySelector('#ilink');
+    box.textContent = link;
+    wrap.addEventListener('click', async (e) => {
+      if (e.target.closest('[data-close]') || e.target === wrap) return wrap.remove();
+      if (e.target.closest('[data-icopy]')) {
+        try {
+          await navigator.clipboard.writeText(link);
+          ctx.toast && ctx.toast('invite link copied');
+          wrap.remove();
+        } catch (err) { ctx.toast && ctx.toast('could not copy. the link is on screen.'); }
+      }
+    });
+  }
   el.querySelector('[data-act=recovery]').addEventListener('click', () => {
     recovery.setupSheet(ctx, '', () => paintRec());
   });
