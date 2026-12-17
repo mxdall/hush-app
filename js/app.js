@@ -1,22 +1,22 @@
 /* Hush: boot, session, routes. */
-import { createApi, kindOf, KIND_WORDS } from './api.js';
-import { createStore, idbAdapter } from './store.js';
-import { createSync } from './sync.js';
-import { createRouter } from './router.js';
-import * as authScreens from './screens/auth.js';
-import * as chatScreens from './screens/chats.js';
-import * as profileScreens from './screens/profile.js';
-import * as peopleScreens from './screens/people.js';
-import * as settingsScreens from './screens/settings.js';
-import * as personScreens from './screens/person.js';
-import * as firstRun from './screens/firstrun.js';
-import * as feedScreens from './screens/feed.js';
-import * as storyScreens from './screens/stories.js';
-import { toast, tabbar, icon } from './ui.js';
-import * as theme from './theme.js';
-import { createBanner } from './banner.js';
-import { createCalls } from './calls.js';
-import * as groupScreens from './screens/groups.js';
+import { createApi, kindOf, KIND_WORDS } from './api.js?b=63b01d9a3f';
+import { createStore, idbAdapter } from './store.js?b=63b01d9a3f';
+import { createSync } from './sync.js?b=63b01d9a3f';
+import { createRouter } from './router.js?b=63b01d9a3f';
+import * as authScreens from './screens/auth.js?b=63b01d9a3f';
+import * as chatScreens from './screens/chats.js?b=63b01d9a3f';
+import * as profileScreens from './screens/profile.js?b=63b01d9a3f';
+import * as peopleScreens from './screens/people.js?b=63b01d9a3f';
+import * as settingsScreens from './screens/settings.js?b=63b01d9a3f';
+import * as personScreens from './screens/person.js?b=63b01d9a3f';
+import * as firstRun from './screens/firstrun.js?b=63b01d9a3f';
+import * as feedScreens from './screens/feed.js?b=63b01d9a3f';
+import * as storyScreens from './screens/stories.js?b=63b01d9a3f';
+import { toast, tabbar, icon } from './ui.js?b=63b01d9a3f';
+import * as theme from './theme.js?b=63b01d9a3f';
+import { createBanner } from './banner.js?b=63b01d9a3f';
+import { createCalls } from './calls.js?b=63b01d9a3f';
+import * as groupScreens from './screens/groups.js?b=63b01d9a3f';
 
 /* The Android wrapper reads this exact key and expects { access_token,
    refresh_token, expires_at, user } as JSON, re-reading it every fifteen
@@ -311,7 +311,7 @@ async function boot() {
   }
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {});
   }
 
   // a small hook so the smoke test can drive the same code the user does
