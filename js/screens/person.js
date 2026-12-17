@@ -168,7 +168,7 @@ export function person(ctx, params) {
     const name = row.display_name || row.username || peer;
     const nick = (ctx.nickFor && ctx.nickFor(peer)) || '';
     await owner.load(ctx, [id]);
-    el.querySelector('#name').innerHTML = esc(nick || name) + owner.badge(id);
+    el.querySelector('#name').innerHTML = '<span class="nmt">' + esc(nick || name) + '</span>' + owner.badge(id);
     el.querySelector('#name').dataset.real = name;
     el.querySelector('#avwrap').innerHTML = avatar(row, { big: true });
     if (row.banner_url) {
