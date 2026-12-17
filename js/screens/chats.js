@@ -467,7 +467,7 @@ export function thread(ctx, params) {
         toast('sending your photo up');
         try {
           const blob = await compressImage(file, { max: 1600, quality: 0.8 });
-          const url = await ctx.api.upload(blob, 'wallpaper/' + ctx.me.id + '/' + Date.now() + '.jpg');
+          const url = await ctx.api.upload(blob, ctx.me.id + '/wallpaper-' + Date.now() + '.jpg');
           await wallpapers.save(ctx, peer, 'photo:' + url);
           paintWall('photo:' + url);
           close();
@@ -642,7 +642,7 @@ export function thread(ctx, params) {
       const blob = kind === 'photo' ? await compressImage(file) : file;
       const ext = (blob.type && blob.type.split('/')[1]) || (file.name || '').split('.').pop() || 'bin';
       const clean = String(ext).replace(/[^a-z0-9]/gi, '').slice(0, 5) || 'bin';
-      const path = 'chat/' + ctx.me.id + '/' + tick() + '.' + clean;
+      const path = ctx.me.id + '/chat-' + tick() + '.' + clean;
       const url = await ctx.api.upload(blob, path);
       const type = kind === 'photo' ? 'image' : kind === 'video' ? 'video' : 'file';
       const meta = kind === 'file' ? { name: file.name, size: file.size, mime: file.type } : { size: blob.size, mime: blob.type };
