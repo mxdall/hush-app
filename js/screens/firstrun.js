@@ -1,7 +1,7 @@
 /* First run, for a new install only: pick light or dark, then a short
    tutorial, then the app. Existing users never see this; they get the version
    on the splash and land where they were. */
-import { h, icon, esc } from '../ui.js?b=b895b8feba';
+import { h, icon, esc } from '../ui.js?b=b17713f810';
 
 const KEY = 'hush-firstrun';
 
