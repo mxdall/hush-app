@@ -2,14 +2,14 @@
    Both read the device first and never wait on the network to show something.
    Sending is optimistic: the message appears at once as pending, the queue
    takes it out, and the row swaps to sent when the server answers. */
-import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js?b=b0f4f0122a';
-import * as msgactions from '../msgactions.js?b=b0f4f0122a';
-import { mountStories } from './stories.js?b=b0f4f0122a';
-import { compressImage, pickFile, stamp as tick } from '../image.js?b=b0f4f0122a';
-import * as wallpapers from '../wallpapers.js?b=b0f4f0122a';
-import { groupAvatar } from './groups.js?b=b0f4f0122a';
-import * as presence from '../presence.js?b=b0f4f0122a';
-import * as owner from '../owner.js?b=b0f4f0122a';
+import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js?b=799d0fcd74';
+import * as msgactions from '../msgactions.js?b=799d0fcd74';
+import { mountStories } from './stories.js?b=799d0fcd74';
+import { compressImage, pickFile, stamp as tick } from '../image.js?b=799d0fcd74';
+import * as wallpapers from '../wallpapers.js?b=799d0fcd74';
+import { groupAvatar } from './groups.js?b=799d0fcd74';
+import * as presence from '../presence.js?b=799d0fcd74';
+import * as owner from '../owner.js?b=799d0fcd74';
 
 /* the thread menu's glyph, chosen from what the icon set actually has */
 const MENU_ICON = 'dots';
@@ -301,13 +301,20 @@ function attachment(m) {
       '</div>'
     );
   }
+  /* a video plays where it was sent, the way the old app drew it: the player
+     itself in the bubble with the phone's own controls. Tapping it plays; the
+     corner button is the only thing that opens the full-screen viewer. */
   if (type === 'video') {
     const dur = meta.duration ? Math.round(meta.duration) + 's' : '';
     return (
-      '<div class="vidrow" data-open="' + esc(url) + '" data-kind="video">' +
-      '<span class="play">' + icon('play').replace(/^<span[^>]*>|<\/span>$/g, '') + '</span>' +
-      '<span class="vl">video</span>' +
-      (dur ? '<span class="dur">' + esc(dur) + '</span>' : '') +
+      '<div class="frame media vframe">' +
+      '<video class="bubble-video" src="' + esc(url) + '" controls playsinline preload="metadata" ' +
+      'onloadedmetadata="var f=this.parentNode;if(this.videoWidth&&this.videoHeight){f.style.aspectRatio=this.videoWidth+'/'+this.videoHeight;}" ' +
+      'onerror="var f=this.parentNode;f.classList.add(\'failed\')"></video>' +
+      (dur ? '<span class="vdur">' + esc(dur) + '</span>' : '') +
+      '<button class="vexpand" data-open="' + esc(url) + '" data-kind="video" aria-label="open full screen">' +
+      '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="butt"><path d="M7.5 3.5H3.5v4M12.5 16.5h4v-4M16.5 7.5v-4h-4M3.5 12.5v4h4"/></svg>' +
+      '</button>' +
       '</div>'
     );
   }
