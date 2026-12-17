@@ -2,14 +2,14 @@
    Both read the device first and never wait on the network to show something.
    Sending is optimistic: the message appears at once as pending, the queue
    takes it out, and the row swaps to sent when the server answers. */
-import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js?b=671fc2e9b0';
-import * as msgactions from '../msgactions.js?b=671fc2e9b0';
-import { mountStories } from './stories.js?b=671fc2e9b0';
-import { compressImage, pickFile, stamp as tick } from '../image.js?b=671fc2e9b0';
-import * as wallpapers from '../wallpapers.js?b=671fc2e9b0';
-import { groupAvatar } from './groups.js?b=671fc2e9b0';
-import * as presence from '../presence.js?b=671fc2e9b0';
-import * as owner from '../owner.js?b=671fc2e9b0';
+import { h, icon, esc, stamp, dayLabel, initial, toast, avatar } from '../ui.js?b=03ee15c9c5';
+import * as msgactions from '../msgactions.js?b=03ee15c9c5';
+import { mountStories } from './stories.js?b=03ee15c9c5';
+import { compressImage, pickFile, stamp as tick } from '../image.js?b=03ee15c9c5';
+import * as wallpapers from '../wallpapers.js?b=03ee15c9c5';
+import { groupAvatar } from './groups.js?b=03ee15c9c5';
+import * as presence from '../presence.js?b=03ee15c9c5';
+import * as owner from '../owner.js?b=03ee15c9c5';
 
 /* the thread menu's glyph, chosen from what the icon set actually has */
 const MENU_ICON = 'dots';
@@ -256,6 +256,12 @@ function attachment(m) {
   const meta = m.attachment_meta || {};
   if (!url) return '';
 
+  /* a sticker is a picture sent as one: no frame and no bubble fill, just the
+     cut-out, the way the old app drew it */
+  if (meta.sticker) {
+    return '<img class="bubble-sticker" loading="lazy" src="' + esc(url) + '" alt="" ' +
+      'onerror="this.classList.add(\'failed\')">';
+  }
   if (type === 'image' || type === 'photo' || /^image\//.test(type)) {
     return (
       '<div class="frame media" data-open="' + esc(url) + '" data-kind="image">' +
@@ -1179,6 +1185,7 @@ export function thread(ctx, params) {
         '<div class="srow" data-pick="photo"><span class="i">' + icon('camera').replace(/^<span[^>]*>|<\/span>$/g, '') + '</span><span>photo</span></div>' +
         '<div class="srow" data-pick="video"><span class="i">' + icon('videos').replace(/^<span[^>]*>|<\/span>$/g, '') + '</span><span>video</span></div>' +
         '<div class="srow" data-pick="file"><span class="i">' + icon('storage').replace(/^<span[^>]*>|<\/span>$/g, '') + '</span><span>file</span></div>' +
+        '<div class="srow" data-pick="sticker"><span class="i">' + icon('heart').replace(/^<span[^>]*>|<\/span>$/g, '') + '</span><span>sticker</span></div>' +
         '</div></div>'
     );
     el.appendChild(sheet);
@@ -1191,11 +1198,120 @@ export function thread(ctx, params) {
       rowEl.addEventListener('click', async () => {
         const kind = rowEl.dataset.pick;
         close();
+        if (kind === 'sticker') return stickerSheet();
         const accept = kind === 'photo' ? 'image/*' : kind === 'video' ? 'video/*' : '*/*';
         const file = await pickFile({ accept });
         if (file) await sendAttachment(file, kind);
       });
     });
+  }
+
+  /* ---- stickers ------------------------------------------------------- */
+  /* The old app's shape: a grid of the stickers you made, a button to make one
+     from a photo, and a close. A sticker is a square cut from a picture, sent
+     as a message with attachment_meta.sticker so it draws without a frame. */
+  let stickerList = null;
+
+  function stickerSheet() {
+    const old = document.querySelector('.sheetwrap');
+    if (old) old.remove();
+    const sheet = h(
+      '<div class="sheetwrap"><div class="scrim" data-close="1"></div><div class="sheet wallsheet">' +
+        '<div class="wheadbar"><div class="micro whead">stickers</div>' +
+        '<button class="wdone" data-close="1">done</button></div>' +
+        '<div class="stkgrid" id="stkgrid"></div>' +
+        '<button class="mopt" data-stk-new="1">make a sticker from a photo</button>' +
+        '</div></div>'
+    );
+    document.body.appendChild(sheet);
+    const grid = sheet.querySelector('#stkgrid');
+    const paint = () => {
+      if (!stickerList) { grid.innerHTML = '<div class="stkempty">reading your stickers…</div>'; return; }
+      grid.innerHTML = stickerList.length
+        ? stickerList
+            .map((st) => '<button class="stkcell" data-stk="' + esc(st.url) + '"><img src="' + esc(st.url) + '" alt=""></button>')
+            .join('')
+        : '<div class="stkempty">no stickers yet. make one from a photo.</div>';
+    };
+    paint();
+    ctx.api
+      .stickers(ctx.me.id)
+      .then((rows) => { stickerList = rows || []; paint(); })
+      .catch(() => { stickerList = []; grid.innerHTML = '<div class="stkempty">could not read your stickers.</div>'; });
+    sheet.addEventListener('click', async (ev) => {
+      if (ev.target === sheet || ev.target.closest('[data-close]')) return sheet.remove();
+      if (ev.target.closest('[data-stk-new]')) {
+        sheet.remove();
+        const file = await pickFile({ accept: 'image/*' });
+        if (file) makeSticker(file);
+        return;
+      }
+      const b = ev.target.closest('[data-stk]');
+      if (!b) return;
+      sheet.remove();
+      await sendSticker(b.dataset.stk);
+    });
+  }
+
+  function cropSquare(file) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const side = Math.min(img.width, img.height);
+          const size = Math.min(512, side);
+          const cv = document.createElement('canvas');
+          cv.width = size;
+          cv.height = size;
+          cv.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size);
+          cv.toBlob((b) => (b ? resolve(b) : reject(new Error('no blob'))), 'image/png');
+        } catch (e) { reject(e); }
+      };
+      img.onerror = () => reject(new Error('bad image'));
+      img.src = URL.createObjectURL(file);
+    });
+  }
+
+  async function makeSticker(file) {
+    toast('making your sticker…');
+    try {
+      const blob = await cropSquare(file);
+      const url = await ctx.api.upload(blob, ctx.me.id + '/sticker-' + Date.now() + '.png');
+      try {
+        const row = await ctx.api.addSticker(ctx.me.id, url);
+        stickerList = [row].concat(stickerList || []).filter(Boolean);
+        toast('sticker saved');
+      } catch (e) {
+        /* the picture is up but the row was refused: say so rather than
+           pretending it was kept */
+        toast('could not save that sticker.');
+        return;
+      }
+      stickerSheet();
+    } catch (e) {
+      toast(e.status === 0 ? 'no connection. try again when you are back.' : 'could not make that sticker.');
+    }
+  }
+
+  async function sendSticker(url) {
+    if (!url) return;
+    await ctx.store.queueMessage({
+      peer,
+      group_id: groupId || undefined,
+      channel_id: groupId ? activeChannelId : null,
+      sender: ctx.me.id,
+      recipient: groupId ? null : peer,
+      body: null,
+      attachment_url: url,
+      attachment_type: 'image',
+      attachment_meta: { sticker: true },
+      created_at: new Date().toISOString(),
+    });
+    await render();
+    ctx.bus.emit('sync');
+    try { await ctx.sync.once(); } catch (e) { /* stays pending */ }
+    await render({ keepScroll: true });
+    ctx.bus.emit('sync');
   }
 
   /* One path for a picked file: compress pictures, upload, then send the
