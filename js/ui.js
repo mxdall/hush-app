@@ -1,6 +1,6 @@
 /* Small DOM helpers. No framework: the design is markup, so the code builds
    markup and attaches one listener where it is needed. */
-import { ICON } from './icons.js?b=ff376cc57b';
+import { ICON } from './icons.js?b=58cfafcddf';
 
 export function h(html) {
   const t = document.createElement('template');
@@ -71,10 +71,15 @@ export function initial(name) {
 
 /* An avatar: the real picture when there is one, the initial disc when there
    is not. Never a stock face, never a placeholder image. */
+const url0 = (profile) => (profile && profile.avatar_url) || '';
+
 export function avatar(profile, { big = false, cls = '' } = {}) {
-  const url = profile && (profile.avatar_url || '');
+  const url = url0(profile);
   const name = (profile && (profile.display_name || profile.username)) || '';
-  const klass = (big ? 'avbig' : 'av') + (cls ? ' ' + cls : '');
+  /* has-img is what turns the picture into a cover-cropped fill of the disc.
+     Without it the browser draws the photo at its own pixel size inside a
+     44px circle, so a phone photo showed only its middle as a zoomed patch. */
+  const klass = (big ? 'avbig' : 'av') + (url0(profile) ? ' has-img' : '') + (cls ? ' ' + cls : '');
   const tone = toneFor(profile && profile.id ? profile.id : name);
   const letter = esc(initial(name || '?'));
   /* the tone and the letter are always there, underneath the picture: when a
