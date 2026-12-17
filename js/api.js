@@ -45,6 +45,9 @@ export function createApi({ url = baseUrl(), key = SUPABASE_KEY, fetchImpl = def
   let auth = session; // { access_token, refresh_token, expires_at, user }
 
   async function request(path, { method = 'GET', body, headers = {}, auth: needsAuth = true, retry = true } = {}) {
+    /* no session is not a permission problem: say what it is, so the app can
+       send the person to sign in instead of showing a database error */
+    if (needsAuth && !auth) throw new ApiError('session expired', 401, null);
     const h = { apikey: key, ...headers };
     if (body !== undefined) h['Content-Type'] = 'application/json';
     if (needsAuth && auth && auth.access_token) h.Authorization = 'Bearer ' + auth.access_token;
