@@ -1,7 +1,7 @@
 /* First run, for a new install only: pick light or dark, then a short
    tutorial, then the app. Existing users never see this; they get the version
    on the splash and land where they were. */
-import { h, icon, esc } from '../ui.js?b=e431cf4614';
+import { h, icon, esc } from '../ui.js?b=bae3df4f5a';
 
 const KEY = 'hush-firstrun';
 
@@ -47,7 +47,7 @@ export function themeStep(ctx) {
 }
 
 const SLIDES = [
-  ['no numbers', 'no follower counts, no streaks you have to keep. just the people you actually talk to.'],
+  ['no scoreboard', 'no follower counts, no public scores. just the people you actually talk to.'],
   ['quiet by default', 'no read receipts you did not ask for, no last seen games. what you send is yours.'],
   ['everything stays', 'your chats live on your phone, so they open with no connection and send when it comes back.'],
 ];
